@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>オンライン家庭教師サービス | 伴走×専門性で合格まで最短距離へ</title>
+    <meta name="description" content="中学生・高校生・浪人生・社会人向けオンライン家庭教師サービス。英検対策、大学受験、高校受験、英語コーチングまで幅広く対応。">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        .hero-gradient {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pricing-card {
+            transition: all 0.3s ease;
+        }
+        
+        .popular-badge {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .instructor-card {
+            transition: all 0.3s ease;
+        }
+        
+        .instructor-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-md fixed w-full top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-graduation-cap text-blue-700 text-2xl"></i>
+                <span class="text-xl font-bold text-gray-800">オンライン家庭教師</span>
+            </div>
+            
+            <div class="hidden md:flex space-x-8">
+                <a href="#features" class="text-gray-600 hover:text-blue-700 transition">サービス特徴</a>
+                <a href="#instructors" class="text-gray-600 hover:text-blue-700 transition">講師紹介</a>
+                <a href="#pricing" class="text-gray-600 hover:text-blue-700 transition">料金プラン</a>
+                <a href="#contact" class="text-gray-600 hover:text-blue-700 transition">お問い合わせ</a>
+            </div>
+            
+            <a href="#contact" class="bg-blue-700 text-white px-6 py-2 rounded-full hover:bg-blue-800 transition">
+                無料相談
+            </a>
+            
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="md:hidden text-gray-600">
+                <i class="fas fa-bars text-2xl"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="container mx-auto px-4 py-4 flex flex-col space-y-4">
+                <a href="#features" class="text-gray-600 hover:text-blue-700">サービス特徴</a>
+                <a href="#instructors" class="text-gray-600 hover:text-blue-700">講師紹介</a>
+                <a href="#pricing" class="text-gray-600 hover:text-blue-700">料金プラン</a>
+                <a href="#contact" class="text-gray-600 hover:text-blue-700">お問い合わせ</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient text-white pt-32 pb-20 relative overflow-hidden">
+        <div class="absolute top-0 right-0 opacity-10">
+            <div class="w-96 h-96 bg-white rounded-full -mr-48 -mt-48"></div>
+        </div>
+        <div class="absolute bottom-0 left-0 opacity-10">
+            <div class="w-64 h-64 bg-white rounded-full -ml-32 -mb-32"></div>
+        </div>
+        
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <div class="inline-flex items-center bg-blue-800 bg-opacity-50 px-6 py-3 rounded-full mb-8">
+                    <i class="fas fa-star text-yellow-400 mr-2"></i>
+                    <span class="text-sm font-bold">中学生・高校生・浪人生・社会人対応</span>
+                </div>
+                
+                <h1 class="hero-title text-5xl md:text-6xl font-black mb-6 leading-tight">
+                    <span class="text-yellow-300">伴走 × 専門性</span>で、<br>
+                    合格まで最短距離へ。
+                </h1>
+                
+                <p class="text-xl md:text-2xl mb-12 text-blue-100 font-medium">
+                    オンライン授業・自習室・キャリアコーチングで<br class="hidden md:block">
+                    一人ひとりの目標達成を全力サポート
+                </p>
+                
+                <div class="flex flex-col md:flex-row gap-4 justify-center">
+                    <a href="#contact" class="bg-yellow-400 text-blue-900 px-8 py-4 rounded-full font-bold text-lg hover:bg-yellow-300 transition shadow-lg">
+                        <i class="fas fa-calendar-check mr-2"></i>
+                        無料体験ヒアリングに申し込む
+                    </a>
+                    <a href="#pricing" class="bg-white bg-opacity-20 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-opacity-30 transition border-2 border-white">
+                        <i class="fas fa-tag mr-2"></i>
+                        料金プランを見る
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16 fade-in">
+                <span class="text-blue-600 font-bold text-sm tracking-wider uppercase">Our Strengths</span>
+                <h2 class="text-4xl font-black text-gray-800 mt-2 mb-4">サービスの特徴</h2>
+                <p class="text-gray-600 text-lg">合格・目標達成を支える包括的なサポートシステム</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-chalkboard-user text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">オンライン授業</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        ZoomとGoodnotesを使用したリアルタイム授業。画面共有による板書で、対面授業と変わらない質の高い指導を提供します。
+                    </p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-users text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">オンライン自習室</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        週2回の作業会をZoomで実施。仲間と一緒に学習することで、モチベーションを維持し、学習習慣を確立します。
+                    </p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-compass text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">キャリアコーチング</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        国家資格キャリアコンサルタントが進路・就職・転職を伴走。学習だけでなく、将来のキャリアまでサポートします。
+                    </p>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-calendar-check text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">学習習慣管理</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        日々のToDoと進捗を可視化。一人ひとりに最適化されたスケジュールで、効率的な学習を実現します。
+                    </p>
+                </div>
+                
+                <!-- Feature 5 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-clipboard-check text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">小テスト作成</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        理解度チェックと定着を両立。定期的な小テストで、確実に知識を身につけます。
+                    </p>
+                </div>
+                
+                <!-- Feature 6 -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl shadow-lg fade-in">
+                    <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-comments text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">迅速なフィードバック</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        課題提出→改善→再テストの短サイクルで、着実に実力を伸ばします。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Instructors Section -->
+    <section id="instructors" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16 fade-in">
+                <span class="text-blue-600 font-bold text-sm tracking-wider uppercase">Our Instructors</span>
+                <h2 class="text-4xl font-black text-gray-800 mt-2 mb-4">講師紹介</h2>
+                <p class="text-gray-600 text-lg">経験豊富な専門講師が、あなたの目標達成をサポート</p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Instructor Y -->
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden instructor-card fade-in">
+                    <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-8 text-white text-center">
+                        <div class="w-24 h-24 bg-white bg-opacity-20 rounded-full mx-auto mb-4 flex items-center justify-center">
+                            <i class="fas fa-user text-4xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">講師 Y</h3>
+                        <p class="text-blue-200 text-sm font-bold tracking-wider">ENGLISH SPECIALIST</p>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-graduation-cap text-blue-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">担当科目</span>
+                            </div>
+                            <p class="text-gray-600 ml-6">英語全般・英検対策</p>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-award text-blue-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">保持スキル</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1">
+                                <li>• 英検準一級（県内上位7%）</li>
+                                <li>• TOEIC 835点</li>
+                                <li>• 教員免許（中高・英語）</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-briefcase text-blue-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">経歴</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1 text-sm">
+                                <li>• 豪・NZへ半年留学</li>
+                                <li>• 京都某大学外国語学部卒業</li>
+                                <li>• 塾講師6年間の経験</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-700 italic leading-relaxed">
+                                "留学経験と自身の闘病・休職経験から、生徒一人ひとりのペースに寄り添った指導を心がけています。"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructor M -->
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden instructor-card fade-in">
+                    <div class="bg-gradient-to-br from-green-600 to-green-800 p-8 text-white text-center">
+                        <div class="w-24 h-24 bg-white bg-opacity-20 rounded-full mx-auto mb-4 flex items-center justify-center">
+                            <i class="fas fa-user text-4xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">講師 M</h3>
+                        <p class="text-green-200 text-sm font-bold tracking-wider">STUDY MENTOR</p>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-graduation-cap text-green-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">担当科目</span>
+                            </div>
+                            <p class="text-gray-600 ml-6">学習計画・英語・国語（古文）</p>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-star text-green-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">強み</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1 text-sm">
+                                <li>• 科目横断の学習計画立案</li>
+                                <li>• モチベーション設計</li>
+                                <li>• 再現性ある勉強法</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-briefcase text-green-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">経歴</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1 text-sm">
+                                <li>• 仮面浪人→学習院大学心理学部</li>
+                                <li>• 受験生200名の相談経験</li>
+                                <li>• 大手出版会社内定</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-700 italic leading-relaxed">
+                                "参考書での自学自習で逆転合格。その経験と心理学の知識を活かし、迷いのない学習計画を提案します。"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructor O -->
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden instructor-card fade-in">
+                    <div class="bg-gradient-to-br from-purple-600 to-purple-800 p-8 text-white text-center">
+                        <div class="w-24 h-24 bg-white bg-opacity-20 rounded-full mx-auto mb-4 flex items-center justify-center">
+                            <i class="fas fa-user text-4xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">講師 O</h3>
+                        <p class="text-purple-200 text-sm font-bold tracking-wider">SCIENCE & MATH EXPERT</p>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-graduation-cap text-purple-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">担当科目</span>
+                            </div>
+                            <p class="text-gray-600 ml-6">理系科目全般（数学・物理・理科）</p>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-star text-purple-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">強み</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1 text-sm">
+                                <li>• 本質理解から得点力へ</li>
+                                <li>• 計算ミスを減らす手順化</li>
+                                <li>• 図・グラフ活用の指導</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-briefcase text-purple-600 mr-2"></i>
+                                <span class="font-bold text-gray-800">経歴</span>
+                            </div>
+                            <ul class="text-gray-600 ml-6 space-y-1 text-sm">
+                                <li>• 同志社大学理工学部卒業</li>
+                                <li>• 同大学大学院修了</li>
+                                <li>• 超大手電気会社内定</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-700 italic leading-relaxed">
+                                "本質的な理解が、確実な得点力へ。論理的思考を養い、理系科目の面白さを伝えます。"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16 fade-in">
+                <span class="text-blue-600 font-bold text-sm tracking-wider uppercase">Pricing Plans</span>
+                <h2 class="text-4xl font-black text-gray-800 mt-2 mb-4">料金プラン</h2>
+                <p class="text-gray-600 text-lg">個々の目標に合わせた最適なプランをご用意</p>
+            </div>
+            
+            <!-- 高校生・浪人生向け -->
+            <div class="mb-16">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 text-center">高校生・浪人生向け</h3>
+                <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                    <div class="bg-white border-2 border-blue-200 rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-2xl font-bold text-gray-800 mb-2">大学受験対策（授業）</h4>
+                            <div class="text-4xl font-black text-blue-700 mb-2">¥20,000<span class="text-lg text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">オンライン授業（リアルタイム）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">オンライン自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">小テスト作成</span>
+                            </li>
+                        </ul>
+                        <div class="bg-blue-50 p-4 rounded-lg mb-6">
+                            <p class="text-sm text-gray-700 font-bold mb-2">対応科目</p>
+                            <p class="text-sm text-gray-600">英語・数学（ⅠA/ⅡB）・国語（古文）・物理</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white border-2 border-gray-200 rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-2xl font-bold text-gray-800 mb-2">スケジュール管理のみ</h4>
+                            <div class="text-4xl font-black text-gray-800 mb-2">¥10,000<span class="text-lg text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">オンライン自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">小テスト作成</span>
+                            </li>
+                        </ul>
+                        <div class="bg-gray-50 p-4 rounded-lg mb-6">
+                            <p class="text-sm text-gray-700 font-bold mb-2">こんな方におすすめ</p>
+                            <p class="text-sm text-gray-600">自習メインで学習を進め、ペースメーカーが欲しい方</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 中学生向け -->
+            <div class="mb-16">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 text-center">中学生向け</h3>
+                <div class="max-w-2xl mx-auto">
+                    <div class="bg-white border-2 border-green-200 rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-2xl font-bold text-gray-800 mb-2">高校受験対策</h4>
+                            <div class="text-4xl font-black text-green-700 mb-2">¥12,000<span class="text-lg text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">オンライン授業（リアルタイム）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">オンライン自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-green-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700">小テスト作成</span>
+                            </li>
+                        </ul>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <p class="text-sm text-gray-700 font-bold mb-2">対応科目</p>
+                            <p class="text-sm text-gray-600 mb-3">英語・数学・国語・理科</p>
+                            <p class="text-sm text-gray-700 font-bold mb-2">こんな方におすすめ</p>
+                            <p class="text-sm text-gray-600">内申点アップと入試対策を両立したい方</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 英検特化 -->
+            <div class="mb-16">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 text-center">
+                    英検特化サービス
+                    <span class="ml-3 inline-flex items-center bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-4 py-1 rounded-full text-sm font-bold">
+                        <i class="fas fa-star mr-1"></i> 一番人気
+                    </span>
+                </h3>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="bg-white border-2 border-yellow-200 rounded-2xl p-8 pricing-card fade-in relative">
+                        <div class="popular-badge">おすすめ</div>
+                        <div class="text-center mb-6">
+                            <h4 class="text-xl font-bold text-gray-800 mb-2">英検対策（4技能）</h4>
+                            <div class="text-3xl font-black text-yellow-600 mb-2">¥25,000<span class="text-base text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">オンライン授業</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-star text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm font-bold">ライティング添削</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-star text-yellow-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm font-bold">面接対策</span>
+                            </li>
+                        </ul>
+                        <div class="bg-yellow-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-600">※回数制限あり</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white border-2 border-gray-200 rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-xl font-bold text-gray-800 mb-2">ライティングのみ</h4>
+                            <div class="text-3xl font-black text-gray-800 mb-2">¥10,000<span class="text-base text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">オンライン授業</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-star text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm font-bold">ライティング添削</span>
+                            </li>
+                        </ul>
+                        <div class="bg-blue-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-700 font-bold">回数無制限</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white border-2 border-gray-200 rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-xl font-bold text-gray-800 mb-2">面接のみ</h4>
+                            <div class="text-3xl font-black text-gray-800 mb-2">¥10,000<span class="text-base text-gray-600 font-normal">/月</span></div>
+                            <p class="text-gray-600 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">オンライン授業</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">キャリアコーチング</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-gray-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm">学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-star text-blue-600 mt-1 mr-3"></i>
+                                <span class="text-gray-700 text-sm font-bold">面接対策</span>
+                            </li>
+                        </ul>
+                        <div class="bg-blue-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-700 font-bold">回数無制限</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 社会人・大学生向け -->
+            <div class="mb-16">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 text-center">社会人・大学生向け</h3>
+                <div class="max-w-2xl mx-auto">
+                    <div class="bg-gradient-to-br from-purple-600 to-purple-800 text-white rounded-2xl p-8 pricing-card fade-in">
+                        <div class="text-center mb-6">
+                            <h4 class="text-2xl font-bold mb-2">英語コーチング</h4>
+                            <div class="text-5xl font-black mb-2">¥50,000<span class="text-xl font-normal">/月</span></div>
+                            <p class="text-purple-200 text-sm">週1コマ60分</p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-300 mt-1 mr-3"></i>
+                                <span>オンライン授業（TOEIC・英検対応）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-300 mt-1 mr-3"></i>
+                                <span>オンライン自習室（週2回）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-300 mt-1 mr-3"></i>
+                                <span>キャリアコーチング（転職・就職相談）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-300 mt-1 mr-3"></i>
+                                <span>学習習慣管理</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check text-yellow-300 mt-1 mr-3"></i>
+                                <span>小テスト作成</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-star text-yellow-300 mt-1 mr-3"></i>
+                                <span class="font-bold">ライティング添削（回数無制限）</span>
+                            </li>
+                        </ul>
+                        <div class="bg-white bg-opacity-20 p-4 rounded-lg">
+                            <p class="text-sm font-bold mb-2">目的例</p>
+                            <p class="text-sm">短期でのスコアアップ、実務で使える英語力の強化</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Notice Section -->
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16 fade-in">
+                <span class="text-blue-600 font-bold text-sm tracking-wider uppercase">Important Notice</span>
+                <h2 class="text-4xl font-black text-gray-800 mt-2 mb-4">注意事項・ご案内</h2>
+                <p class="text-gray-600 text-lg">スムーズな受講のために必ずご確認ください</p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-lg fade-in">
+                    <div class="flex items-center mb-4">
+                        <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                            <i class="fas fa-yen-sign text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">お月謝について</h3>
+                    </div>
+                    <p class="text-gray-600 leading-relaxed">
+                        レッスンは原則<strong class="text-blue-700">先払い制</strong>です。<br>
+                        ※ご契約内容によってお支払い方法が異なる場合がございます。
+                    </p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg fade-in">
+                    <div class="flex items-center mb-4">
+                        <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                            <i class="fas fa-video text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">Zoom情報について</h3>
+                    </div>
+                    <p class="text-gray-600 leading-relaxed">
+                        Zoom情報は、<strong class="text-blue-700">レッスン当日の開始2時間前</strong>までにお送りしております。<br>
+                        手動でのご案内となるため、事前の個別送付は対応しておりません。
+                    </p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-xl shadow-lg fade-in md:col-span-2">
+                    <div class="flex items-center mb-4">
+                        <div class="bg-red-100 p-3 rounded-lg mr-4">
+                            <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">キャンセル・欠席について</h3>
+                    </div>
+                    <div class="text-gray-600 leading-relaxed space-y-2">
+                        <p>
+                            レッスンをお休みされる場合は、<strong class="text-red-600">開始3時間前</strong>までにご連絡ください。
+                        </p>
+                        <p>
+                            <strong class="text-red-600">開始3時間前を過ぎてからのキャンセル・無断欠席</strong>につきましては、レッスン1回分を実施したものとみなし、料金が発生します。
+                        </p>
+                        <p class="text-sm text-gray-500">
+                            ※体調不良等やむを得ない事情がある場合は、事前にご相談ください。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16 fade-in">
+                <span class="text-blue-600 font-bold text-sm tracking-wider uppercase">Contact Us</span>
+                <h2 class="text-4xl font-black text-gray-800 mt-2 mb-4">お問い合わせ・受講開始まで</h2>
+                <p class="text-gray-600 text-lg">3つのステップで、目標達成をサポートする体制を整えます</p>
+            </div>
+            
+            <!-- Steps -->
+            <div class="max-w-5xl mx-auto mb-16">
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="text-center fade-in">
+                        <div class="bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center text-3xl font-black mx-auto mb-6 shadow-lg">
+                            1
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">体験ヒアリング</h3>
+                        <p class="text-gray-600 leading-relaxed">
+                            現在の学習状況や悩み、志望校などの目標を詳しくお伺いします。
+                        </p>
+                    </div>
+                    
+                    <div class="text-center fade-in">
+                        <div class="bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center text-3xl font-black mx-auto mb-6 shadow-lg">
+                            2
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">個別学習計画のご提案</h3>
+                        <p class="text-gray-600 leading-relaxed">
+                            ヒアリング内容をもとに、あなただけの最適な学習計画を作成します。
+                        </p>
+                    </div>
+                    
+                    <div class="text-center fade-in">
+                        <div class="bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center text-3xl font-black mx-auto mb-6 shadow-lg">
+                            3
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">ご契約・初回レッスン</h3>
+                        <p class="text-gray-600 leading-relaxed">
+                            プランにご納得いただけましたら、ご契約後、初回レッスンの日程を調整します。
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contact Form -->
+            <div class="max-w-3xl mx-auto bg-gray-50 p-8 md:p-12 rounded-2xl shadow-xl fade-in">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 text-center">無料体験ヒアリング お申し込みフォーム</h3>
+                
+                <form id="contactForm" class="space-y-6">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-gray-700 font-bold mb-2">お名前 <span class="text-red-600">*</span></label>
+                            <input type="text" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" placeholder="山田 太郎">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-bold mb-2">メールアドレス <span class="text-red-600">*</span></label>
+                            <input type="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" placeholder="example@email.com">
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-gray-700 font-bold mb-2">電話番号 <span class="text-red-600">*</span></label>
+                            <input type="tel" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" placeholder="090-1234-5678">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-bold mb-2">対象者 <span class="text-red-600">*</span></label>
+                            <select required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                                <option value="">選択してください</option>
+                                <option value="中学生">中学生</option>
+                                <option value="高校生">高校生</option>
+                                <option value="浪人生">浪人生</option>
+                                <option value="大学生">大学生</option>
+                                <option value="社会人">社会人</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">ご希望のコース <span class="text-red-600">*</span></label>
+                        <select required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                            <option value="">選択してください</option>
+                            <option value="大学受験対策（授業）">大学受験対策（授業）</option>
+                            <option value="大学受験対策（スケジュール管理のみ）">大学受験対策（スケジュール管理のみ）</option>
+                            <option value="高校受験対策">高校受験対策</option>
+                            <option value="英検対策（4技能）">英検対策（4技能）</option>
+                            <option value="英検対策（ライティングのみ）">英検対策（ライティングのみ）</option>
+                            <option value="英検対策（面接のみ）">英検対策（面接のみ）</option>
+                            <option value="英語コーチング">英語コーチング</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">ご質問・ご要望</label>
+                        <textarea rows="5" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500" placeholder="現在の学習状況や目標、ご質問などをご自由にお書きください"></textarea>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="submit" class="bg-blue-700 text-white px-12 py-4 rounded-full font-bold text-lg hover:bg-blue-800 transition shadow-lg">
+                            <i class="fas fa-paper-plane mr-2"></i>
+                            送信する
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <p class="text-center text-gray-500 mt-8 text-sm">
+                ※ご入力いただいた情報は、サービスのご案内以外の目的では使用いたしません。
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-graduation-cap text-blue-400 text-2xl"></i>
+                        <span class="text-xl font-bold">オンライン家庭教師</span>
+                    </div>
+                    <p class="text-gray-400 leading-relaxed">
+                        伴走×専門性で、<br>合格まで最短距離へ。
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-lg mb-4">サービス</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#features" class="hover:text-blue-400 transition">サービス特徴</a></li>
+                        <li><a href="#instructors" class="hover:text-blue-400 transition">講師紹介</a></li>
+                        <li><a href="#pricing" class="hover:text-blue-400 transition">料金プラン</a></li>
+                        <li><a href="#contact" class="hover:text-blue-400 transition">お問い合わせ</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-lg mb-4">対応科目</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><i class="fas fa-check text-blue-400 mr-2"></i>英語（英検・TOEIC対応）</li>
+                        <li><i class="fas fa-check text-blue-400 mr-2"></i>数学（ⅠA・ⅡB）</li>
+                        <li><i class="fas fa-check text-blue-400 mr-2"></i>国語（古文含む）</li>
+                        <li><i class="fas fa-check text-blue-400 mr-2"></i>理科・物理</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 pt-8 text-center text-gray-400 text-sm">
+                <p>© 2026 Online Tutoring Service. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Smooth Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                    // Close mobile menu if open
+                    mobileMenu.classList.add('hidden');
+                }
+            });
+        });
+        
+        // Fade In Animation on Scroll
+        const fadeInElements = document.querySelectorAll('.fade-in');
+        
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+        
+        fadeInElements.forEach(element => {
+            observer.observe(element);
+        });
+        
+        // Form Submission
+        const contactForm = document.getElementById('contactForm');
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('お問い合わせありがとうございます。\n担当者より2営業日以内にご連絡いたします。');
+            contactForm.reset();
+        });
+        
+        // Navbar background on scroll
+        const navbar = document.querySelector('nav');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('shadow-lg');
+            } else {
+                navbar.classList.remove('shadow-lg');
+            }
+        });
+    </script>
+
+</body>
+</html>
