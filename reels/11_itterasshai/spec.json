@@ -6,6 +6,7 @@
  "audience": "受験生（高3・中3）の保護者",
  "tag": "受験生の親",
  "topic": "直前期の声かけ",
+ "hook": "ぼかし→ピント",
  "speed": 1.15,
  "foot": "※日程の最新は各公式情報で確認を",
  "lines": [
@@ -22,9 +23,9 @@
   {"id": "L11", "scene": "cta", "tts": "英検対策のお問い合わせは、プロフィールのリンクから。", "sub": ["英検対策のお問い合わせは\nプロフィールの[[リンク]]から"]}
  ],
  "scenes": [
-  {"name": "hook", "label": "① つかみ", "blocks": [
+  {"name": "hook", "label": "① つかみ", "fx": [{"fx": "blur", "at": "S+0", "dur": 0.8, "on": 1}], "blocks": [
     {"k": "big", "text": "「頑張って」より", "size": 100},
-    {"k": "box", "text": "いってらっしゃい", "color": "brand", "size": 96, "at": "L01@イッテ"}
+    {"k": "box", "text": "いってらっしゃい", "color": "brand", "size": 96}
   ]},
   {"name": "think", "label": "② 考え方", "blocks": [
     {"k": "big", "text": "かける言葉に\n迷ったら", "size": 92},

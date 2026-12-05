@@ -2,6 +2,7 @@
 const TL = window.TL;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const backOut = x => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const anims = {
   pop:    u => ({ o: clamp(u / 0.12), tf: `scale(${0.55 + 0.45 * backOut(u / 0.32)})` }),
@@ -11,11 +12,74 @@ const anims = {
                  const sh = u > 0.16 && u < 0.36 ? Math.sin(u * 90) * 6 * (1 - (u - 0.16) / 0.2) : 0;
                  return { o: clamp(u / 0.06), tf: `translate(${sh}px,0) scale(${u < 0.16 ? s : 1})` }; },
   tick:   u => ({ o: clamp(u / 0.08), tf: `scale(${0.3 + 0.7 * backOut(u / 0.25)})` }),
+  grow:   u => ({ o: clamp(u / 0.05), tf: `scaleY(${0.02 + 0.98 * easeOut(u / 0.45)})` }),
 };
 const els = [...document.querySelectorAll('[data-t0]')].map(el => ({ el, t0: parseFloat(el.dataset.t0), anim: el.dataset.anim }));
 const hls = [...document.querySelectorAll('[data-hl]')].map(el => ({ el, t0: parseFloat(el.dataset.hl) }));
 const SC = Object.fromEntries(TL.scenes.map(s => [s.name, s]));
 const scenes = [...document.querySelectorAll('.scene')].map(el => ({ el, s: SC[el.dataset.scene] }));
+// ---- hook / camera effects (scene.fx from the timeline) ----
+const overlay = (parent, cls, inner) => { const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = inner; d.style.display = 'none'; parent.appendChild(d); return d; };
+for (const sc of scenes) {
+  sc.main = sc.el.querySelector('.main');
+  sc.fx = (sc.s.fx || []).map(f => {
+    const o = Object.assign({}, f, { target: f.on != null ? sc.el.querySelector(`[data-bi="${f.on}"]`) : null });
+    if (f.fx === 'count') o.ov = overlay(sc.el, 'cd', '<div class="ring"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" cx="100" cy="100" r="88"/></svg><div class="num"></div></div>');
+    if (f.fx === 'cut') o.ov = overlay(sc.el, 'cutin', `<div class="pn">${f.tag ? `<div class="tg">${f.tag}</div>` : ''}<div class="tt">${f.text}</div>${f.sub ? `<div class="ss">${f.sub}</div>` : ''}</div>`);
+    if (f.fx === 'blur' && f.af !== false) o.ov = overlay(sc.el, 'af', '<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><b>AF</b>');
+    if (o.ov && f.y != null) o.ov.style.top = f.y + 'px';
+    return o;
+  });
+}
+function center(sc, el) { return el ? [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2] : [sc.main.clientWidth / 2, sc.main.clientHeight / 2]; }
+function applyFx(sc, t, visible) {
+  let k = 1, org = null, blur = 0, dim = 1;
+  for (const f of sc.fx) {
+    const u = t - f.t;
+    if (f.ov) f.ov.style.display = 'none';
+    if (!visible) continue;
+    if (f.fx === 'punch' || f.fx === 'drop') {            // 一瞬ズームイン: in 0.08s, hold, back by 0.6s
+      const S = f.scale || 1.4;
+      if (u >= 0 && u < 0.6) { org = center(sc, f.target); k *= u < 0.08 ? 1 + (S - 1) * easeOut(u / 0.08) : u < 0.25 ? S : 1 + (S - 1) * (1 - easeInOut((u - 0.25) / 0.35)); }
+    } else if (f.fx === 'qzoom') {                         // 問いかけズーム: push in over 0.5s, hold, release at `until`
+      const S = f.scale || 1.45;
+      if (u >= 0) { let z = easeInOut(u / (f.dur || 0.5)); if (f.until != null && t > f.until) z *= 1 - easeInOut((t - f.until) / 0.35); if (z > 0) { org = center(sc, f.target); k *= 1 + (S - 1) * z; } }
+    } else if (f.fx === 'blur') {                          // ぼかし→ピント: focus within `dur` (<= 1s)
+      const d = f.dur || 0.8, z = u < 0 ? 0 : easeOut(u / d);
+      blur = Math.max(blur, (f.px || 24) * (1 - z)); k *= 1 + 0.05 * (1 - z);
+      if (f.ov && u < d + 0.75) {
+        const el = f.target || sc.main, base = f.target ? [sc.main.offsetLeft + el.offsetLeft, sc.main.offsetTop + el.offsetTop] : [sc.main.offsetLeft, sc.main.offsetTop];
+        const sc2 = 1.3 - 0.3 * z, pad = 26, w = el.offsetWidth + pad * 2, h = el.offsetHeight + pad * 2;
+        const cx = base[0] + el.offsetWidth / 2, cy = base[1] + el.offsetHeight / 2;
+        Object.assign(f.ov.style, { display: 'block', left: (cx - w * sc2 / 2) + 'px', top: (cy - h * sc2 / 2) + 'px', width: (w * sc2) + 'px', height: (h * sc2) + 'px',
+          opacity: u < d + 0.4 ? 1 : 1 - clamp((u - d - 0.4) / 0.35) });
+        f.ov.classList.toggle('ok', u >= d);
+      }
+    } else if (f.fx === 'count') {                         // 高速カウントダウン: n..1, `step` s per number
+      const n = f.n || 3, st = f.step || 0.3, end = n * st;
+      if (u >= 0 && u < end + 0.15) {
+        f.ov.style.display = 'flex';
+        const i = Math.min(n - 1, Math.floor(u / st)), v = (u - i * st) / st;
+        f.ov.querySelector('.num').textContent = n - i;
+        f.ov.querySelector('.num').style.transform = `scale(${0.6 + 0.4 * backOut(v / 0.5)})`;
+        f.ov.querySelector('.fg').style.strokeDashoffset = 553 * clamp(u / end);
+        f.ov.style.opacity = u < end ? 1 : 1 - clamp((u - end) / 0.15);
+      }
+      if (u < end) dim = 0;
+    } else if (f.fx === 'cut') {                           // 画面割り込み: panel slides in from the right in 0.3s
+      const hold = f.until != null ? f.until - f.t : (f.hold || 1e9);
+      if (u >= 0 && u < hold + 0.25) {
+        const x = u < hold ? 1100 * (1 - easeOut(u / 0.3)) : -1100 * easeInOut((u - hold) / 0.25);
+        Object.assign(f.ov.style, { display: 'block', transform: `translateX(${x}px)` });
+        dim = Math.min(dim, u < hold ? 1 - 0.6 * clamp(u / 0.3) : 0.4 + 0.6 * clamp((u - hold) / 0.25));
+      }
+    }
+  }
+  sc.main.style.transformOrigin = org ? `${org[0]}px ${org[1]}px` : '';
+  sc.main.style.transform = k !== 1 ? `scale(${k})` : '';
+  sc.main.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : '';
+  sc.main.style.opacity = dim;
+}
 const lastScene = TL.scenes[TL.scenes.length - 1].name;
 const chunks = TL.lines.flatMap(l => l.chunks);
 const subbox = document.getElementById('subbox');
@@ -35,6 +99,7 @@ window.seek = function (t) {
     }
     el.style.opacity = o; el.style.transform = tf; el.style.display = o > 0 ? 'block' : 'none';
   }
+  for (const sc of scenes) if (sc.fx.length) applyFx(sc, t, sc.el.style.display !== 'none');
   for (const { el, t0, anim } of els) {
     const u = t - t0;
     if (u < 0) { el.style.opacity = 0; continue; }

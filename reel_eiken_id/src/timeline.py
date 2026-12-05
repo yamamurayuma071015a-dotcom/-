@@ -52,7 +52,8 @@ S = {s["name"]: s for s in scenes}
 # SE cues: (效果音ラボ file key, time, gain dB). Times are tied to narration/scene events.
 se = [
     ("anime_text-impact1", 0.05, -9),                 # hook text slam
-    ("anime_incorrect1",   at("L01@ツカエ"), -11),  # ✕ stamp on 「使えない」
+    ("anime_peta1",        0.6, -8),                # ✕ on the ID card (NG赤バツ, shown first)
+    ("anime_incorrect1",   at("L01@ツカエ"), -11),  # 「使えない」 lands + 一瞬ズームイン
     ("anime_news-title1",  S["news"]["start"] + 0.05, -12),
     ("anime_pa1",          L["L03"]["start"], -12),
     ("anime_jean1",        at("L04@ゲンポン", -0.05), -10),   # 「原本」 reveal

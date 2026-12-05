@@ -111,3 +111,56 @@ body{font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:var(--ink);-
 #subbox{background:var(--brand);color:#fff;border-radius:30px;padding:22px 34px;font-weight:900;font-size:52px;line-height:1.36;text-align:center;box-shadow:0 10px 0 var(--brand-d);letter-spacing:.01em;white-space:pre-line;opacity:0}
 #subbox em{font-style:normal;color:var(--yellow)}
 #foot{position:absolute;left:60px;top:1572px;width:890px;text-align:center;font-size:23px;font-weight:500;color:rgba(19,59,48,.62);z-index:8;line-height:1.5}
+
+/* ---- hook techniques (see the insta-reel skill: references/hooks.md) ---- */
+.fx{position:absolute;z-index:7;pointer-events:none}
+/* 高速カウントダウン */
+.fx.cd{left:0;top:300px;width:1080px;height:1010px;align-items:center;justify-content:center}
+.fx.cd .ring{position:relative;width:520px;height:520px}
+.fx.cd svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.fx.cd circle{fill:#fff;stroke-width:16}
+.fx.cd .bg{stroke:#d3e9df}
+.fx.cd .fg{fill:none;stroke:var(--red);stroke-linecap:round;stroke-dasharray:553;stroke-dashoffset:0}
+.fx.cd .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:300px;color:var(--ink);line-height:1}
+/* 画面割り込み */
+.fx.cutin{left:0;top:700px;width:1080px}
+.fx.cutin .pn{margin-left:110px;background:var(--red);color:#fff;padding:34px 60px 38px 120px;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);box-shadow:0 14px 0 rgba(150,20,30,.25)}
+.fx.cutin .tg{display:inline-block;background:#fff;color:var(--red2);font-weight:900;font-size:34px;border-radius:12px;padding:2px 16px;margin-bottom:8px}
+.fx.cutin .tt{font-weight:900;font-size:76px;line-height:1.2}
+.fx.cutin .ss{font-weight:700;font-size:38px;line-height:1.4;margin-top:6px;opacity:.95}
+/* ぼかし→ピント の AF 枠 */
+.fx.af i{position:absolute;width:78px;height:78px;border:0 solid var(--ink)}
+.fx.af.ok i{border-color:var(--brand)}
+.fx.af .c1{left:0;top:0;border-left-width:12px;border-top-width:12px;border-top-left-radius:18px}
+.fx.af .c2{right:0;top:0;border-right-width:12px;border-top-width:12px;border-top-right-radius:18px}
+.fx.af .c3{left:0;bottom:0;border-left-width:12px;border-bottom-width:12px;border-bottom-left-radius:18px}
+.fx.af .c4{right:0;bottom:0;border-right-width:12px;border-bottom-width:12px;border-bottom-right-radius:18px}
+.fx.af b{position:absolute;left:24px;top:-54px;font-size:34px;font-weight:900;color:var(--ink)}
+.fx.af.ok b{color:var(--brand)}
+/* 数字ドン出し */
+.b-stat.bst{position:relative}
+.b-stat .burst{position:absolute;left:50%;top:46%;width:1000px;height:1000px;margin:-500px 0 0 -500px;z-index:-1;stroke:var(--red);stroke-width:16;stroke-linecap:round;opacity:.85}
+/* NG赤バツ→OK */
+.ngok{display:flex;flex-direction:column;gap:10px}
+.ngok .ng,.ngok .ok{position:relative;background:#fff;border-radius:32px;box-shadow:0 12px 0 var(--sh);padding:44px 150px 30px 40px;border:8px solid #f1c3c5}
+.ngok .ok{border-color:var(--brand)}
+.ngok .lab{position:absolute;left:28px;top:-24px;font-weight:900;font-size:34px;color:#fff;background:var(--red);border-radius:12px;padding:2px 18px}
+.ngok .ok .lab{background:var(--brand)}
+.ngok .t{font-weight:900;line-height:1.28}
+.ngok .s{font-weight:700;font-size:32px;color:var(--gray);margin-top:8px;line-height:1.4}
+.ngok .xb,.ngok .ob{position:absolute;right:30px;top:50%;margin-top:-48px;width:96px;height:96px}
+.ngok .arr{width:0;height:0;margin:4px auto;border:34px solid transparent;border-top:44px solid var(--brand);border-bottom:0}
+/* ビフォーアフター（棒グラフ） */
+.bars{display:flex;align-items:flex-end;justify-content:center;gap:90px;padding-top:10px}
+.bars .bar{display:flex;flex-direction:column;align-items:center;width:250px}
+.bars .val{font-weight:900;font-size:50px;color:var(--gray);margin-bottom:12px;white-space:nowrap}
+.bars .col{width:210px;height:100%;border-radius:22px 22px 0 0;background:#b9d6ca}
+.bars .bar.hl .col{background:var(--brand)}
+.bars .bar.hl .val{color:var(--brand-d);font-size:60px}
+.bars .lab{font-weight:900;font-size:40px;margin-top:14px;border-top:6px solid var(--ink);width:250px;text-align:center;padding-top:10px}
+/* 画面2分割比較（上下） */
+.cmp.v{flex-direction:column;gap:22px}
+.cmp.v .col{display:flex;align-items:center;gap:30px;text-align:left;padding:24px 40px}
+.cmp.v .col .h{font-size:46px;padding:8px 22px;flex:none}
+.cmp.v .col .v{margin-top:0;flex:1}
+.cmp.v .col .s{margin-top:0;flex:none}

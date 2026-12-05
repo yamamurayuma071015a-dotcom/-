@@ -25,6 +25,11 @@ SE_GAIN = {"anime_text-impact1": -9, "anime_incorrect1": -11, "anime_news-title1
            "anime_sceneswitch2": -14, "anime_peta1": -8, "anime_correct2": -12, "anime_kira1": -13, "anime_shine1": -13,
            "button_data-display1": -12, "button_warning1": -16, "button_cancel4": -12, "button_decision24": -12}
 
+# fx name -> (台本での呼び名, default SE)
+FX = {"punch": ("一瞬ズームイン", "anime_text-impact1"), "drop": ("一瞬無音→ドン", "anime_text-impact1"),
+      "qzoom": ("問いかけズーム", None), "blur": ("ぼかし→ピント", "anime_shine1"),
+      "count": ("高速カウントダウン", "anime_pa1"), "cut": ("画面割り込み", "anime_news-title1")}
+
 
 # ---------------------------------------------------------------- TTS
 def tts(spec, out_dir):
@@ -82,6 +87,7 @@ def layout_timeline(spec, manifest):
     for ln in spec["lines"]:
         if prev is not None:
             t += GAP_SCENE if ln["scene"] != prev else GAP_SAME
+        t += ln.get("pause", 0)  # 一瞬無音→ドン: extra silence before this line
         d, ms = man[ln["id"]]["dur"], man[ln["id"]]["moras"]
         starts = [0.0] + [kana_time(ms, k, ln["id"]) - 0.1 for k in ln.get("sub_at", [])]
         if len(starts) != len(ln["sub"]):
@@ -121,6 +127,8 @@ class Builder:
         self.S = {s["name"]: s for s in tl["scenes"]}
         self.se = []
         self.doc = {}  # scene -> list of on-screen texts
+        self.first = spec["scenes"][0]["name"]
+        self.keys = []  # times of strong visuals in the first scene (hook check)
 
     def at(self, spec_at, scene, default):
         if spec_at is None:
@@ -158,6 +166,35 @@ class Builder:
         se = b.get("se", "default")
         def S(name, t):  # default SE unless the block overrides it ("se": null or a name)
             self.cue(name if se == "default" else se, t)
+        if scene == self.first and k in ("box", "stat", "bars"):
+            self.keys.append(t0)
+        if k == "ngok":
+            tx = self.at(b.get("at_x"), scene, t0 + 0.6)
+            tok = self.at(b.get("at_ok"), scene, tx + 0.6)
+            if scene == self.first:
+                self.keys += [t0, tx]
+            S("anime_incorrect1", tx); self.cue("anime_correct2" if se == "default" else None, tok)
+            self.note(scene, f'NG：{b["ng"]}（✕）→ OK：{b["ok"]}')
+            sz = b.get("size", 54)
+            ng_s = f'<div class="s">{mk(b["ng_s"])}</div>' if b.get("ng_s") else ""
+            ok_s = f'<div class="s">{mk(b["ok_s"])}</div>' if b.get("ok_s") else ""
+            return (f'<div class="ngok"><div {self.a(t0, "fadeUp")}><div class="ng"><span class="lab">NG</span>'
+                    f'<div class="t" style="font-size:{sz}px">{mk(b["ng"])}</div>{ng_s}'
+                    f'<div class="xb"><div {self.a(tx, "stamp")} style="position:absolute;inset:0"><div class="xm"></div></div></div></div></div>'
+                    f'<div {self.a(tok - 0.12, "pop")}><div class="arr"></div></div>'
+                    f'<div {self.a(tok, "pop")}><div class="ok"><span class="lab">OK</span>'
+                    f'<div class="t" style="font-size:{sz}px">{mk(b["ok"])}</div>{ok_s}<div class="ob"><div class="om"></div></div></div></div></div>')
+        if k == "bars":
+            H = b.get("h", 360); vmax = max(it["v"] for it in b["items"])
+            cols = []
+            for j, it in enumerate(b["items"]):
+                ti = self.at(it.get("at"), scene, t0 + 0.3 * j)
+                S("anime_pa1", ti)
+                cols.append(f'<div class="bar{" hl" if it.get("hl") else ""}"><div {self.a(ti + 0.3, "pop")}><div class="val">{mk(it["txt"])}</div></div>'
+                            f'<div {self.a(ti, "grow")} style="height:{int(H * it["v"] / vmax)}px;transform-origin:50% 100%"><div class="col"></div></div>'
+                            f'<div class="lab">{mk(it["label"])}</div></div>')
+                self.note(scene, f'{it["label"]}：{it["txt"]}')
+            return f'<div {self.a(t0, "fadeUp")}><div class="bars">{"".join(cols)}</div></div>'
         if k == "label":
             S("anime_news-title1", t0); self.note(scene, b["text"])
             return f'<div {self.a(t0, "pop")}><div class="b-label {b.get("color", "")}"><span>{mk(b["text"])}</span></div></div>'
@@ -172,7 +209,13 @@ class Builder:
         if k == "stat":
             S("anime_jean1", t0); self.note(scene, f'{b["n"]}{b.get("u", "")} {b.get("cap", "")}')
             sz = b.get("size", 210)
-            return (f'<div {self.a(t0, "pop")}><div class="b-stat"><span class="pre" style="font-size:{int(sz*.32)}px">{mk(b.get("pre", ""))}</span>'
+            burst = ""
+            if b.get("burst"):  # 数字ドン出し: radial lines behind the number
+                import math
+                ls = "".join(f'<line x1="{500 + 300 * math.cos(a):.0f}" y1="{500 + 300 * math.sin(a):.0f}" x2="{500 + 470 * math.cos(a):.0f}" y2="{500 + 470 * math.sin(a):.0f}"/>'
+                             for a in [i * math.pi / 8 + 0.12 for i in range(16)])
+                burst = f'<svg class="burst" viewBox="0 0 1000 1000">{ls}</svg>'
+            return (f'<div {self.a(t0, "pop")}><div class="b-stat{" bst" if burst else ""}">{burst}<span class="pre" style="font-size:{int(sz*.32)}px">{mk(b.get("pre", ""))}</span>'
                     f'<span class="n" style="font-size:{sz}px">{mk(b["n"])}</span><span class="u" style="font-size:{int(sz*.42)}px">{mk(b.get("u", ""))}</span>'
                     + (f'<span class="cap">{mk(b["cap"])}</span>' if b.get("cap") else "") + "</div></div>")
         if k == "card":
@@ -243,11 +286,13 @@ class Builder:
             for j, c in enumerate(b["cols"]):
                 ti = self.at(c.get("at"), scene, t0 + 0.2 * j)
                 S("anime_pa1", ti)
+                if scene == self.first:
+                    self.keys.append(ti)
                 cols.append(f'<div {self.a(ti, "pop")} style="flex:1;display:flex"><div class="col {c.get("c", "")}" style="width:100%">'
                             f'<div class="h">{mk(c["h"])}</div><div class="v"' + (f' style="font-size:{c["vsize"]}px"' if c.get("vsize") else "")
                             + f'>{mk(c["v"])}</div>' + (f'<div class="s">{mk(c["s"])}</div>' if c.get("s") else "") + "</div></div>")
                 self.note(scene, f'{c["h"]}：{c["v"]} {c.get("s", "")}')
-            return f'<div class="cmp">{"".join(cols)}</div>'
+            return f'<div class="cmp{" v" if b.get("dir") == "v" else ""}">{"".join(cols)}</div>'
         if k == "levels":
             ls = []
             for j, it in enumerate(b["items"]):
@@ -269,6 +314,41 @@ class Builder:
                     f'<div {self.a(t0 + 0.3, "fadeUp")}><div class="brandline">NST+｜英検特化のマンツーマン指導塾</div></div>')
         raise SystemExit(f"unknown block kind {k}")
 
+    def fx(self, sc, name, s0):
+        """Hook / camera effects of one scene -> TL scene["fx"]; returns the end of a countdown (blocks start after it)."""
+        out, after = [], None
+        for f in sc.get("fx", []):
+            d = dict(f)
+            kind = f["fx"]
+            if kind not in FX:
+                raise SystemExit(f"unknown fx {kind}")
+            d["t"] = round(self.at(f.get("at"), name, s0), 3)
+            if f.get("until"):
+                d["until"] = round(self.at(f["until"], name, 0), 3)
+            for key in ("text", "sub", "tag"):
+                if f.get(key):
+                    d[key] = mk(f[key])
+            se = f.get("se", FX[kind][1])
+            if kind == "count":
+                n, step = f.get("n", 3), f.get("step", 0.3)
+                for q in range(n):
+                    self.cue(se, d["t"] + q * step)
+                after = d["t"] + n * step
+                key_t = d["t"]
+            elif kind == "blur":
+                self.cue(se, d["t"] + f.get("dur", 0.8)); key_t = d["t"] + f.get("dur", 0.8)
+            else:
+                self.cue(se, d["t"]); key_t = d["t"]
+            if name == self.first:
+                self.keys.append(key_t)
+            label = FX[kind][0] + (f'（×{f.get("scale", 1.4 if kind in ("punch", "drop") else 1.45)}）' if kind in ("punch", "drop", "qzoom") else "")
+            if kind == "cut":
+                label += f'「{strip(f.get("tag", "")) + " " if f.get("tag") else ""}{strip(f["text"])}」'
+            self.doc.setdefault(name, []).append(f"【演出】{label} {fmt(d['t'])}")
+            out.append(d)
+        self.S[name]["fx"] = out
+        return after
+
     def html(self):
         sp = self.spec
         scenes_html = []
@@ -279,10 +359,12 @@ class Builder:
                 self.cue("anime_text-impact1", 0.05)
             else:
                 self.cue(sc.get("se", "anime_sceneswitch2"), s0)
+            after = self.fx(sc, name, s0)
             parts = []
             for j, b in enumerate(sc["blocks"]):
-                default = (-0.4 + 0.12 * j) if i == 0 else (s0 + 0.05 + 0.15 * j)
-                parts.append(self.block(b, name, self.at(b.get("at"), name, default)))
+                default = (after + 0.05 + 0.12 * j) if after is not None else (-0.4 + 0.12 * j) if i == 0 else (s0 + 0.05 + 0.15 * j)
+                part = self.block(b, name, self.at(b.get("at"), name, default))
+                parts.append(part.replace("<div ", f'<div data-bi="{j}" ', 1))
             style = f' style="gap:{sc["gap"]}px"' if sc.get("gap") else ""
             scenes_html.append(f'<section class="scene" data-scene="{name}"><div class="main{" top" if sc.get("top") else ""}"{style}>{"".join(parts)}</div></section>')
         # de-duplicate SE closer than 0.2 s
@@ -331,6 +413,7 @@ def write_doc(spec, tl, b, path, mp4_name):
 | 投稿先 | Instagram @education_nst_0131（NST+） |
 | 元ネタ | スプレッドシート「threads投稿」→「新規投稿案（12〜1月）」No.{spec["no"]}（投稿日の目安：{spec["post_date"]}） |
 | 想定視聴者 | {spec["audience"]} |
+| 冒頭フック | {spec.get("hook", "—")} |
 | 尺 / 画角 | {tl["total"]:.1f}秒 / 1080×1920（9:16）/ 30fps |
 | 読み上げ | VOICEVOX「青山龍星（{spec.get("style_name", "ノーマル")}）」話速{spec.get("speed", 1.25)} |
 | 動画ファイル | `{mp4_name}`（効果音なし版） |
@@ -376,6 +459,13 @@ def main():
     print(f"{spec['slug']}: {tl['total']:.1f}s, {len(tl['lines'])} lines, {len(b.se)} SE cues")
     render = ["node", os.path.join(ENGINE_DIR, "render.js"), html_path, tl_path]
     if "check" in steps:
+        key = min(b.keys) if b.keys else None
+        msg = f"  hook: first strong visual at {key:.2f}s" if key is not None else "  hook: no strong visual in the first scene"
+        print(msg + ("  <-- LATE (aim for <= 2.0s)" if key is None or key > 2.0 else ""))
+        sub = subprocess.run(["node", os.path.join(ENGINE_DIR, "subcheck.js"), os.path.join(reel_dir, "spec.json")],
+                             capture_output=True, text=True)
+        if sub.stdout.strip() or sub.returncode:
+            print(sub.stdout.rstrip() or sub.stderr.rstrip())
         res = json.loads(subprocess.run(render + ["-", "--check"], check=True, capture_output=True, text=True).stdout)
         for r in res:
             if r["over"]:
