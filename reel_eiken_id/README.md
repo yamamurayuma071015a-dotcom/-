@@ -3,7 +3,7 @@
 - 台本・キャプション案：[台本.md](台本.md)
 - 完成動画：`reel_eiken_id.mp4`（効果音なし版。効果音ラボの音は再配布禁止のためリポジトリに含めていません）
 - 表紙用画像：`cover.png`
-- 配色・ロゴは Instagram @education_nst_0131（NST+）に合わせています（`src/assets/logo.jpg` はアカウントのアイコン）
+- 配色は Instagram @education_nst_0131（NST+）のアイコンに合わせています（ロゴは入れていません）
 
 ## 作り直す手順
 
