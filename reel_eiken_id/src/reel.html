@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>英検 本人確認リール</title>
+<style>
+  :root{
+    --navy:#0b1b4d; --navy2:#1e3a8a; --blue:#3b82f6; --sky:#dbeafe;
+    --yellow:#ffd43b; --red:#ef4444; --red2:#dc2626; --green:#16a34a; --line:#06c755;
+    --ink:#0f1b3d; --gray:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+  body{font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+    background:linear-gradient(165deg,#0a1640 0%,#13296b 55%,#1e3a8a 100%)}
+  .grid{position:absolute;inset:-200px;opacity:.10;
+    background-image:linear-gradient(rgba(255,255,255,.6) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.6) 2px,transparent 2px);
+    background-size:90px 90px}
+  .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45}
+  .b1{width:620px;height:620px;background:#3b82f6;left:-180px;top:180px}
+  .b2{width:520px;height:520px;background:#6366f1;right:-200px;top:1050px;opacity:.35}
+
+  /* top bar */
+  #top{position:absolute;left:70px;top:205px;display:flex;align-items:center;gap:16px;z-index:5}
+  .pill{font-weight:900;font-size:36px;padding:10px 26px;border-radius:999px;letter-spacing:.02em}
+  .pill.y{background:var(--yellow);color:var(--navy)}
+  .pill.w{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.35)}
+  #prog{position:absolute;left:0;top:0;height:12px;background:var(--yellow);z-index:6}
+
+  .scene{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0}
+  .a{will-change:transform,opacity}
+  .center{position:absolute;left:0;width:1080px;text-align:center}
+  .t-w{color:#fff}.t-y{color:var(--yellow)}.t-r{color:var(--red)}
+  .black{font-weight:900}
+  .shadow{text-shadow:0 6px 0 rgba(0,0,0,.25)}
+
+  .card{position:absolute;background:#fff;color:var(--ink);border-radius:36px;box-shadow:0 18px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.25)}
+  .badge{display:inline-block;font-weight:900;color:#fff;border-radius:16px;padding:6px 20px;font-size:34px}
+  .mark{background:linear-gradient(transparent 72%,var(--yellow) 72%);background-repeat:no-repeat;background-size:0% 100%;padding:0 6px}
+  .xmark{position:absolute;width:150px;height:150px}
+  .xmark:before,.xmark:after{content:"";position:absolute;left:50%;top:50%;width:170px;height:30px;border-radius:15px;background:var(--red);
+    transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 6px 0 rgba(0,0,0,.18)}
+  .xmark:after{transform:translate(-50%,-50%) rotate(-45deg)}
+  .xmark.sm{width:96px;height:96px}
+  .xmark.sm:before,.xmark.sm:after{width:104px;height:20px}
+  .omark{position:absolute;border:20px solid var(--green);border-radius:50%}
+
+  /* ID card illustration */
+  .idcard{position:absolute;width:640px;height:400px;background:#fff;border-radius:34px;overflow:hidden;
+    box-shadow:0 18px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.3)}
+  .idcard .hd{height:86px;background:var(--navy2);color:#fff;font-weight:900;font-size:40px;display:flex;align-items:center;padding-left:34px;letter-spacing:.1em}
+  .idcard .ph{position:absolute;left:36px;top:118px;width:190px;height:240px;background:#e2e8f0;border-radius:18px;overflow:hidden}
+  .idcard .ph:before{content:"";position:absolute;left:50%;top:44px;width:92px;height:92px;border-radius:50%;background:#94a3b8;transform:translateX(-50%)}
+  .idcard .ph:after{content:"";position:absolute;left:50%;top:150px;width:160px;height:140px;border-radius:80px 80px 0 0;background:#94a3b8;transform:translateX(-50%)}
+  .idcard .ln{position:absolute;left:262px;height:26px;border-radius:13px;background:#cbd5e1}
+
+  /* subtitles */
+  #sub{position:absolute;left:60px;width:890px;top:1330px;height:230px;display:flex;align-items:center;justify-content:center;z-index:8}
+  #subbox{background:rgba(255,255,255,.97);color:var(--ink);border-radius:30px;padding:22px 34px;font-weight:900;font-size:52px;line-height:1.36;
+    text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);letter-spacing:.01em;white-space:pre-line;opacity:0}
+  #subbox em{font-style:normal;color:var(--red2)}
+  #foot{position:absolute;left:60px;top:1572px;width:890px;text-align:center;font-size:24px;font-weight:500;color:rgba(255,255,255,.72);z-index:8;line-height:1.5}
+
+  .row{position:absolute;left:70px;width:880px;height:190px;background:#fff;color:var(--ink);border-radius:32px;
+    box-shadow:0 14px 0 rgba(0,0,0,.18);display:flex;align-items:center;padding-left:150px}
+  .row .no{position:absolute;left:32px;top:50%;margin-top:-46px;width:92px;height:92px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:56px;display:flex;align-items:center;justify-content:center}
+  .row .m{font-weight:900;font-size:52px;line-height:1.2}
+  .row .s{font-weight:700;font-size:32px;color:var(--gray);margin-top:8px}
+
+  .tcard{position:absolute;left:70px;width:880px;border-radius:32px;padding:26px 34px;box-shadow:0 14px 0 rgba(0,0,0,.18)}
+  .tcard .li{font-weight:900;font-size:44px;line-height:1.35;margin-top:10px;color:var(--ink)}
+  .tcard .li small{font-size:32px;font-weight:700;color:var(--gray)}
+
+  .chip{position:absolute;left:70px;width:880px;height:170px;background:#fff;color:var(--ink);border-radius:32px;box-shadow:0 14px 0 rgba(0,0,0,.18);
+    display:flex;align-items:center;padding-left:170px;font-weight:900;font-size:54px}
+  .chip .ok{position:absolute;left:40px;top:50%;margin-top:-50px;width:100px;height:100px;border-radius:50%;border:16px solid var(--green)}
+
+  .drow{position:absolute;left:70px;width:880px;height:200px;background:#fff;color:var(--ink);border-radius:32px;box-shadow:0 14px 0 rgba(0,0,0,.18);
+    display:flex;align-items:center;padding-left:40px;border:8px solid transparent}
+  .drow .d{font-weight:900;font-size:76px;width:330px;color:var(--navy2);letter-spacing:-.01em}
+  .drow .d small{font-size:40px}
+  .drow .w{font-weight:900;font-size:42px;line-height:1.25}
+  .drow .w small{display:block;font-size:30px;color:var(--gray);font-weight:700}
+  .drow .tag{position:absolute;right:26px;top:-26px;background:var(--red);color:#fff;font-weight:900;font-size:34px;border-radius:14px;padding:4px 18px}
+
+  .check{position:absolute;left:70px;width:880px;height:118px;display:flex;align-items:center;padding-left:130px;font-weight:900;font-size:50px;color:var(--ink)}
+  .check .box{position:absolute;left:36px;top:50%;margin-top:-36px;width:72px;height:72px;border:8px solid var(--navy2);border-radius:14px}
+  .check .tick{position:absolute;left:46px;top:50%;margin-top:-54px;width:46px;height:78px;border-right:18px solid var(--green);border-bottom:18px solid var(--green);transform:rotate(40deg);transform-origin:center}
+  .linebtn{position:absolute;left:70px;width:880px;height:190px;border-radius:95px;background:var(--line);color:#fff;font-weight:900;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 14px 0 #04893b}
+  .linebtn .s1{font-size:38px}.linebtn .s2{font-size:58px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="grid a" id="grid"></div>
+  <div class="blob b1 a" id="b1"></div>
+  <div class="blob b2 a" id="b2"></div>
+  <div id="prog"></div>
+  <div id="top"><span class="pill y">英検</span><span class="pill w">本人確認の新ルール</span></div>
+
+  <!-- 1. HOOK -->
+  <section class="scene" data-scene="hook">
+    <div class="center a black" data-at="S:hook-0.4" data-anim="pop" style="top:320px;font-size:92px">その身分証、</div>
+    <div class="center a black" data-at="S:hook-0.25" data-anim="pop" style="top:435px;font-size:92px">英検では</div>
+    <div class="center a" data-at="L01@ツカエ" data-anim="stamp" style="top:555px">
+      <span class="black" style="display:inline-block;background:var(--red);color:#fff;font-size:170px;line-height:1.15;padding:0 40px;border-radius:28px;transform:rotate(-3deg);box-shadow:0 14px 0 rgba(0,0,0,.25)">使えない</span>
+    </div>
+    <div class="center a black t-y" data-at="L01@カモ" data-anim="pop" style="top:770px;font-size:92px">かも。</div>
+    <div class="a" data-at="S:hook+0.1" data-anim="drop" style="position:absolute;left:315px;top:1059px;width:640px;height:400px;--rot:-6deg;zoom:.85">
+      <div class="idcard" style="left:0;top:0">
+        <div class="hd">身分証</div><div class="ph"></div>
+        <div class="ln" style="top:140px;width:300px"></div><div class="ln" style="top:196px;width:330px"></div>
+        <div class="ln" style="top:252px;width:250px"></div><div class="ln" style="top:308px;width:300px"></div>
+      </div>
+      <div class="xmark a" data-at="L01@ツカエ+0.05" data-anim="stamp" style="left:400px;top:130px;width:240px;height:240px;transform-origin:center"></div>
+    </div>
+  </section>
+
+  <!-- 2. NEWS -->
+  <section class="scene" data-scene="news">
+    <div class="center a" data-at="S:news+0.05" data-anim="pop" style="top:350px">
+      <span class="black" style="display:inline-block;background:var(--red);color:#fff;font-size:60px;padding:6px 34px;border-radius:16px">2026年度から</span>
+    </div>
+    <div class="center a black" data-at="L02@エエケンノ" data-anim="fadeUp" style="top:500px;font-size:110px;line-height:1.2">英検の</div>
+    <div class="center a black" data-at="L02@ホンニン" data-anim="fadeUp" style="top:640px;font-size:110px;line-height:1.2">本人確認が</div>
+    <div class="center a black t-y" data-at="L02@キビ" data-anim="stamp" style="top:790px;font-size:150px;line-height:1.2">厳しく<span style="font-size:110px">なった</span></div>
+    <div class="card a" data-at="L03@イチガツ" data-anim="fadeUp" style="left:120px;top:1030px;width:840px;height:210px;display:flex;align-items:center;justify-content:center;flex-direction:column">
+      <div class="black" style="font-size:62px"><span style="color:var(--navy2)">1月の第3回</span>も対象</div>
+      <div style="font-size:34px;font-weight:700;color:var(--gray);margin-top:6px">一次試験（本会場）1月24日（日）</div>
+    </div>
+  </section>
+
+  <!-- 3. NEED -->
+  <section class="scene" data-scene="need">
+    <div class="center a black" data-at="L04@ヒツヨオ-0.05" data-anim="fadeUp" style="top:330px;font-size:70px">必要なのは</div>
+    <div class="a" data-at="L04@カオジャ-0.1" data-anim="drop" style="position:absolute;left:220px;top:470px;width:640px;height:400px;--rot:3deg">
+      <div class="idcard" style="left:0;top:0">
+        <div class="hd">身分証明書</div><div class="ph"></div>
+        <div class="ln" style="top:140px;width:300px"></div><div class="ln" style="top:196px;width:330px"></div>
+        <div class="ln" style="top:252px;width:250px"></div><div class="ln" style="top:308px;width:300px"></div>
+      </div>
+      <div class="a" data-at="L04@カオジャ+0.15" data-anim="pop" style="position:absolute;left:14px;top:318px">
+        <span class="badge" style="background:var(--blue);font-size:44px;padding:8px 26px;box-shadow:0 8px 0 rgba(0,0,0,.2)">顔写真付き</span>
+      </div>
+    </div>
+    <div class="a" data-at="L04@ゲンポン" data-anim="stamp" style="position:absolute;left:640px;top:760px;width:300px;height:300px;border-radius:50%;border:16px solid var(--red);background:rgba(255,255,255,.92);
+      display:flex;align-items:center;justify-content:center;transform-origin:center;--rot:-12deg">
+      <span class="black" style="color:var(--red);font-size:112px;letter-spacing:.04em">原本</span>
+    </div>
+    <div class="a black" data-at="L04@ゲンポン+0.15" data-anim="fadeUp" style="position:absolute;left:90px;top:960px;font-size:64px;line-height:1.3">
+      身分証明書の<br><span class="t-y" style="font-size:96px">「原本」</span>
+    </div>
+  </section>
+
+  <!-- 4. NG LIST -->
+  <section class="scene" data-scene="ng">
+    <div class="a" data-at="S:ng+0.05" data-anim="pop" style="position:absolute;left:70px;top:320px;display:flex;align-items:center;gap:26px">
+      <div style="position:relative;width:120px;height:120px;border-radius:50%;background:#fff">
+        <div class="xmark sm" style="left:12px;top:12px"></div>
+      </div>
+      <div class="black" style="font-size:84px">使えないもの <span class="t-y" style="font-size:120px">3</span><span style="font-size:70px">つ</span></div>
+    </div>
+    <div class="row a" data-at="L06" data-anim="slideL" style="top:510px">
+      <div class="no">1</div><div><div class="m">顔写真のない<br>保険証など</div></div>
+      <div class="xmark sm a" data-at="L06+0.4" data-anim="stamp" style="right:40px;top:47px"></div>
+    </div>
+    <div class="row a" data-at="L07" data-anim="slideL" style="top:730px">
+      <div class="no">2</div><div><div class="m">コピー・スマホ画像</div><div class="s">デジタルの証明書もNG</div></div>
+      <div class="xmark sm a" data-at="L07+0.4" data-anim="stamp" style="right:40px;top:47px"></div>
+    </div>
+    <div class="row a" data-at="L08" data-anim="slideL" style="top:950px">
+      <div class="no">3</div><div><div class="m">有効期限切れ</div><div class="s">期限の日付を必ずチェック</div></div>
+      <div class="xmark sm a" data-at="L08+0.4" data-anim="stamp" style="right:40px;top:47px"></div>
+    </div>
+  </section>
+
+  <!-- 5. TARGET -->
+  <section class="scene" data-scene="target">
+    <div class="center a black" data-at="S:target+0.05" data-anim="fadeUp" style="top:318px;font-size:72px">対象になる受け方</div>
+    <div class="tcard a" data-at="L09" data-anim="fadeUp" style="top:450px;background:#fff;border:8px solid var(--blue)">
+      <span class="badge" style="background:var(--blue)">対象</span>
+      <div class="li">本会場（従来型・S-Interview）<br>1級〜3級</div>
+      <div class="li a" data-at="L09@エス" data-anim="fadeUp">S-CBT 準1級〜3級<br><small>（準2級プラスを含む）</small></div>
+    </div>
+    <div class="tcard a" data-at="L10" data-anim="fadeUp" style="top:878px;background:#e2e8f0">
+      <span class="badge" style="background:#64748b">対象外</span>
+      <div class="li" style="font-size:40px">準会場（学校・塾）の一次試験／4級・5級</div>
+    </div>
+    <div class="tcard a" data-at="L11" data-anim="pop" style="top:1080px;background:var(--yellow);padding:22px 34px">
+      <div class="li" style="margin-top:0;font-size:42px"><span class="badge" style="background:var(--red);font-size:32px;vertical-align:4px">注意</span>
+        3級以上の二次（面接）は<br>公開会場 → <span style="color:var(--red2)">原本が必要</span></div>
+    </div>
+  </section>
+
+  <!-- 6. OK EXAMPLES -->
+  <section class="scene" data-scene="ok">
+    <div class="a" data-at="S:ok+0.05" data-anim="pop" style="position:absolute;left:70px;top:320px;display:flex;align-items:center;gap:26px">
+      <div style="position:relative;width:120px;height:120px;border-radius:50%;background:#fff">
+        <div class="omark" style="left:18px;top:18px;width:84px;height:84px;border-width:16px"></div>
+      </div>
+      <div class="black" style="font-size:80px">使える身分証の例</div>
+    </div>
+    <div class="chip a" data-at="L12@ガクセ-0.1" data-anim="slideL" style="top:510px;font-size:48px;line-height:1.25"><div class="ok"></div>写真付きの<br>学生証・生徒手帳</div>
+    <div class="chip a" data-at="L12@パスポ-0.1" data-anim="slideL" style="top:710px"><div class="ok"></div>パスポート</div>
+    <div class="chip a" data-at="L12@マイナン-0.1" data-anim="slideL" style="top:910px"><div class="ok"></div>マイナンバーカード</div>
+    <div class="center a" data-at="L12@マイナン+0.4" data-anim="fadeUp" style="top:1110px;font-size:32px;font-weight:700;color:rgba(255,255,255,.85)">※使える種類は英検協会の公式案内で確認を</div>
+  </section>
+
+  <!-- 7. DEADLINE -->
+  <section class="scene" data-scene="deadline">
+    <div class="center a black" data-at="S:deadline+0.05" data-anim="pop" style="top:318px;font-size:76px">1月の英検<span style="font-size:52px">（第3回）</span></div>
+    <div class="center a" data-at="S:deadline+0.2" data-anim="fadeUp" style="top:425px;font-size:40px;font-weight:700;color:var(--yellow)">申込の締切に注意！</div>
+    <div class="drow a" data-at="S:deadline+0.3" data-anim="slideL" data-hl="L14@コンビニ" style="top:520px">
+      <div class="d">12/11<small>（金）</small></div><div class="w">コンビニ・郵便局<br>ATM払いの締切</div><div class="tag">締切</div>
+    </div>
+    <div class="drow a" data-at="S:deadline+0.45" data-anim="slideL" data-hl="L13@コジン" style="top:760px">
+      <div class="d">12/14<small>（月）</small></div><div class="w">個人申込の締切</div><div class="tag">締切</div>
+    </div>
+    <div class="drow a" data-at="S:deadline+0.6" data-anim="slideL" style="top:1000px;background:rgba(255,255,255,.88)">
+      <div class="d" style="color:var(--gray)">1/24<small>（日）</small></div><div class="w">一次試験<small>本会場</small></div>
+    </div>
+  </section>
+
+  <!-- 8. CTA -->
+  <section class="scene" data-scene="cta">
+    <div class="card a" data-at="S:cta+0.05" data-anim="fadeUp" style="left:70px;top:330px;width:880px;height:420px;padding-top:24px">
+      <div class="black" style="text-align:center;font-size:44px;color:var(--navy2)">受ける前にチェック</div>
+      <div class="check" style="top:96px"><div class="box"></div><div class="tick a" data-at="L15@シャシン" data-anim="tick"></div>顔写真がついている？</div>
+      <div class="check" style="top:200px"><div class="box"></div><div class="tick a" data-at="L15@モッテ" data-anim="tick"></div>有効期限は切れてない？</div>
+      <div class="check" style="top:304px"><div class="box"></div><div class="tick a" data-at="L15@イマノ" data-anim="tick"></div>コピーではなく原本？</div>
+    </div>
+    <div class="center a black" data-at="L15@イマノ" data-anim="pop" style="top:800px;font-size:70px">今のうちに</div>
+    <div class="center a black" data-at="L15@オヤコ" data-anim="pop" style="top:895px;font-size:104px"><span class="mark t-w" data-wipe="L15@オヤコ+0.1">親子で確認を</span></div>
+    <div class="linebtn a" data-at="L16" data-anim="pop" style="top:1080px">
+      <div class="s1">英検対策のご相談は</div><div class="s2">プロフィールのLINEへ ↑</div>
+    </div>
+  </section>
+
+  <div id="sub"><div id="subbox"></div></div>
+  <div id="foot">※最新情報は日本英語検定協会の公式サイトでご確認ください<br>音声：VOICEVOX:青山龍星</div>
+</div>
+
+<script>
+const TL = window.TL;
+const LINES = Object.fromEntries(TL.lines.map(l => [l.id, l]));
+const SCENES = Object.fromEntries(TL.scenes.map(s => [s.name, s]));
+function resolve(spec) {
+  // "L06", "L06+0.4", "S:ng+0.05", "L01@ツカエ-0.1"
+  const m = spec.match(/^(S:)?([A-Za-z0-9_]+)(?:@([^+\-]+))?([+-][0-9.]+)?$/);
+  if (!m) throw new Error("bad spec " + spec);
+  let base;
+  if (m[1]) base = SCENES[m[2]].start;
+  else {
+    const ln = LINES[m[2]]; base = ln.start;
+    if (m[3]) {
+      const ms = ln.moras; let found = null;
+      for (let i = 0; i < ms.length; i++) {
+        if (ms.slice(i, i + m[3].length).map(x => x[0]).join("").startsWith(m[3])) { found = ms[i][1]; break; }
+      }
+      if (found === null) throw new Error("kana not found " + spec);
+      base += found;
+    }
+  }
+  return base + (m[4] ? parseFloat(m[4]) : 0);
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const backOut = x => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+const anims = {
+  pop:   (u, el) => { const s = 0.55 + 0.45 * backOut(u / 0.32); return { o: clamp(u / 0.12), tf: `scale(${s})` }; },
+  fadeUp:(u) => ({ o: clamp(u / 0.22), tf: `translateY(${(1 - easeOut(u / 0.35)) * 50}px)` }),
+  slideL:(u) => ({ o: clamp(u / 0.18), tf: `translateX(${(1 - easeOut(u / 0.32)) * -140}px)` }),
+  drop:  (u, el) => { const r = el.style.getPropertyValue('--rot') || '0deg';
+                      return { o: clamp(u / 0.15), tf: `translateY(${(1 - backOut(u / 0.45)) * -120}px) rotate(${r})` }; },
+  stamp: (u, el) => { const r = el.style.getPropertyValue('--rot') || '0deg';
+                      const k = clamp(u / 0.16); const s = 2.1 - 1.1 * (k * k);
+                      const shake = u > 0.16 && u < 0.36 ? Math.sin(u * 90) * 6 * (1 - (u - 0.16) / 0.2) : 0;
+                      return { o: clamp(u / 0.06), tf: `translate(${shake}px,0) scale(${u < 0.16 ? s : 1}) rotate(${r})` }; },
+  tick:  (u) => ({ o: clamp(u / 0.08), tf: `rotate(40deg) scale(${0.3 + 0.7 * backOut(u / 0.25)})` }),
+};
+
+const els = [...document.querySelectorAll('[data-at]')].map(el => ({ el, t0: resolve(el.dataset.at), anim: el.dataset.anim }));
+const hls = [...document.querySelectorAll('[data-hl]')].map(el => ({ el, t0: resolve(el.dataset.hl) }));
+const wipes = [...document.querySelectorAll('[data-wipe]')].map(el => ({ el, t0: resolve(el.dataset.wipe) }));
+const scenes = [...document.querySelectorAll('.scene')].map(el => ({ el, s: SCENES[el.dataset.scene] }));
+const chunks = TL.lines.flatMap(l => l.chunks);
+const subbox = document.getElementById('subbox');
+let lastSub = null;
+
+window.seek = function (t) {
+  // background drift
+  document.getElementById('grid').style.transform = `translate(${(t * 6) % 90}px, ${(t * 9) % 90}px)`;
+  document.getElementById('b1').style.transform = `translate(${Math.sin(t * 0.35) * 80}px, ${Math.cos(t * 0.27) * 60}px)`;
+  document.getElementById('b2').style.transform = `translate(${Math.cos(t * 0.3) * 70}px, ${Math.sin(t * 0.22) * 90}px)`;
+  document.getElementById('prog').style.width = (1080 * clamp(t / TL.total)) + 'px';
+
+  for (const { el, s } of scenes) {
+    const tin = t - s.start, tout = s.end - t;
+    let o = 0, tf = '';
+    if (tin >= 0 && tout > -0.001) {
+      o = Math.min(s.start === 0 ? 1 : clamp(tin / 0.18), s.name === 'cta' ? 1 : clamp(tout / 0.14));
+      const push = 1 + 0.02 * clamp(tin / Math.max(1, s.end - s.start));
+      tf = `scale(${push}) translateY(${s.start === 0 ? 0 : (1 - easeOut(tin / 0.3)) * 30}px)`;
+    }
+    el.style.opacity = o; el.style.transform = tf;
+    el.style.display = o > 0 ? 'block' : 'none';
+  }
+  for (const { el, t0, anim } of els) {
+    const u = t - t0;
+    if (u < 0) { el.style.opacity = 0; continue; }
+    const r = anims[anim](u, el);
+    el.style.opacity = r.o; el.style.transform = r.tf;
+  }
+  for (const { el, t0 } of hls) {
+    const on = t >= t0;
+    el.style.borderColor = on ? 'var(--red)' : 'transparent';
+    el.querySelector('.tag').style.opacity = on ? 1 : 0;
+    if (on) { const k = clamp((t - t0) / 0.3); el.style.transform = `scale(${1 + 0.05 * Math.sin(k * Math.PI)})`; }
+  }
+  for (const { el, t0 } of wipes) el.style.backgroundSize = `${100 * easeOut((t - t0) / 0.45)}% 100%`;
+
+  // subtitles: show chunk from its start until the next chunk starts
+  let cur = null;
+  for (let i = 0; i < chunks.length; i++) {
+    const next = chunks[i + 1];
+    if (t >= chunks[i].start - 0.05 && (!next || t < next.start - 0.05)) { cur = chunks[i]; break; }
+  }
+  if (cur) {
+    if (cur !== lastSub) {
+      subbox.innerHTML = cur.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\[\[(.+?)\]\]/g, '<em>$1</em>');
+      lastSub = cur;
+    }
+    const u = t - (cur.start - 0.05);
+    subbox.style.opacity = clamp(u / 0.08);
+    subbox.style.transform = `scale(${0.94 + 0.06 * easeOut(u / 0.14)})`;
+  } else subbox.style.opacity = 0;
+};
+window.READY = true;
+</script>
+</body>
+</html>
