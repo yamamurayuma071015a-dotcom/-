@@ -401,8 +401,7 @@ def write_doc(spec, tl, b, path, mp4_name):
     rows = []
     for sc in spec["scenes"]:
         s = b.S[sc["name"]]
-        narr = "".join(strip("".join(c for c in ln["sub"])).replace(" ", "、") if False else ln["text"]
-                       for ln in spec["lines"] if ln["scene"] == sc["name"])
+        narr = "<br>".join(" ".join(strip(c) for c in ln["sub"]) for ln in spec["lines"] if ln["scene"] == sc["name"])
         screen = "<br>".join(x for x in b.doc.get(sc["name"], []) if x)
         rows.append(f'| {fmt(s["start"])} | {sc.get("label", sc["name"])} | {narr} | {screen} | {"／".join(se_by_scene.get(sc["name"], []))} |')
     notes = "\n".join(f"- {n}" for n in spec.get("notes", []))
