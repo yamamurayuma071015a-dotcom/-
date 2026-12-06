@@ -26,6 +26,12 @@ for (const sc of scenes) {
     const o = Object.assign({}, f, { target: f.on != null ? sc.el.querySelector(`[data-bi="${f.on}"]`) : null });
     if (f.fx === 'count') o.ov = overlay(sc.el, 'cd', '<div class="ring"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" cx="100" cy="100" r="88"/></svg><div class="num"></div></div>');
     if (f.fx === 'cut') o.ov = overlay(sc.el, 'cutin', `<div class="pn">${f.tag ? `<div class="tg">${f.tag}</div>` : ''}<div class="tt">${f.text}</div>${f.sub ? `<div class="ss">${f.sub}</div>` : ''}</div>`);
+    if (f.fx === 'ff') {
+      o.ov = overlay(sc.el, 'ff', `<div class="bd"><span class="ic">▶▶</span>${f.speed || '×8'}</div><div class="trk"><div class="ln"></div><div class="ffrow">` +
+        f.items.map(it => `<div class="ffch${it.hl ? ' hl' : ''}"><div class="d"${it.size ? ` style="font-size:${it.size}px"` : ''}>${it.d}</div>${it.w ? `<div class="w">${it.w}</div>` : ''}</div>`).join('') +
+        `</div><div class="ph"></div></div>${f.text ? `<div class="tt">${f.text}</div>` : ''}`);
+      o.row = o.ov.querySelector(".ffrow"); o.chips = [...o.ov.querySelectorAll(".ffch")]; o.bd = o.ov.querySelector('.bd');
+    }
     if (f.fx === 'blur' && f.af !== false) o.ov = overlay(sc.el, 'af', '<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><b>AF</b>');
     if (o.ov && f.y != null) o.ov.style.top = f.y + 'px';
     return o;
@@ -64,6 +70,18 @@ function applyFx(sc, t, visible) {
         f.ov.querySelector('.num').style.transform = `scale(${0.6 + 0.4 * backOut(v / 0.5)})`;
         f.ov.querySelector('.fg').style.strokeDashoffset = 553 * clamp(u / end);
         f.ov.style.opacity = u < end ? 1 : 1 - clamp((u - end) / 0.15);
+      }
+      if (u < end) dim = 0;
+    } else if (f.fx === 'ff') {                            // タイムライン早送り: dates rush past the playhead, then land on the last one
+      const D = f.dur || 1.2, H = f.hold || 0.4, n = f.chips.length, end = D + H, W = 340;
+      if (u >= 0 && u < end + 0.2) {
+        f.ov.style.display = 'block';
+        const p = clamp(u / D), e = p < 0.8 ? 0.9 * p / 0.8 : 0.9 + 0.1 * easeOut((p - 0.8) / 0.2), pos = e * (n - 1);
+        f.row.style.transform = `translateX(${540 - 150 - pos * W}px)`;
+        f.chips.forEach((c, i) => { const dd = Math.abs(i - pos); c.classList.toggle('on', dd < 0.5);
+          c.style.transform = `skewX(${p < 0.8 ? -9 : -9 * (1 - (p - 0.8) / 0.2)}deg) scale(${dd < 0.5 ? 1.1 : 0.9})`; });
+        f.bd.style.opacity = p < 1 && Math.floor(u / 0.16) % 2 ? 0.45 : 1;
+        f.ov.style.opacity = u < end ? 1 : 1 - clamp((u - end) / 0.2);
       }
       if (u < end) dim = 0;
     } else if (f.fx === 'cut') {                           // 画面割り込み: panel slides in from the right in 0.3s

@@ -44,7 +44,7 @@ come from that post. The engine implements each technique; see `spec.md` for eve
 |---|---|---|---|---|
 | 10 | **ぼかし→ピント**: a blurred picture suddenly sharpens | In focus within 1 s | Emotional, calm reels | Scene `fx`: `{"fx":"blur","at":"S+0","dur":0.8,"on":1}`. AF corner marks close on block `on` |
 | 11 | **一瞬無音→ドン**: stop the sound, then hit | Silence of 0.3 s only | Reveal after a set-up line (「親にできるのは、……段取りです」) | Line `"pause": 0.3` on the reveal line, plus scene `fx` `{"fx":"drop","on":…,"at":"L02"}` (punch with an impact SE) |
-| 12 | **タイムライン早送り**: fast-forward through the flow | 4–8× speed, main points only | Processes and schedules | Not built in yet. Approximate it with `drows` items 0.15 s apart, or add a `ff` fx to the engine if you need it |
+| 12 | **タイムライン早送り**: fast-forward through the flow | 4–8× speed, main points only | Processes and schedules, 「この1年」「1〜3月」 | Scene `fx`: `{"fx":"ff","at":"S+0","dur":1.2,"hold":0.4,"speed":"×8","items":[{"d":"1/16","w":"共通テスト"},…,{"d":"3/7","w":"二次","hl":true}],"text":"…"}`. Chips scroll under a playhead; the `hl` chip ends red. Content stays dim until `dur + hold` |
 
 ## Notes from the first batch (12/2026)
 
@@ -54,3 +54,15 @@ come from that post. The engine implements each technique; see `spec.md` for eve
 - A countdown or blur hides the content for up to about 1 s. That is acceptable because the effect itself is the hook, but the payoff
   (「3つのポイント」, the focused word) should land soon after.
 - `qzoom` and `punch` scale the whole content area around one block. Other blocks can move partly off screen for a moment; that is intended.
+
+## Notes from the second batch (reels 12–31)
+
+- Rotate all 12 techniques across a batch of 10. In 20 reels, each technique appeared at least once and none twice in a row.
+- 一瞬無音→ドン: the set-up line must be very short (「大事なのは、」) so that the drop lands before 2 s. At 3.5 s it was LATE.
+- 一瞬ズームイン / 問いかけズーム on a long question (「いま一番、迷っていることは何ですか？」) pushed the hook to 2.8 s. Shorten the first line to
+  one breath.
+- 数字ドン出し: `burst` also takes a number (0.8 = 80 % of the default size). Use it when a label sits right under the number, so the rays
+  don't cover it. Put the label after the stat, not before it.
+- 画面割り込み: give the `cut` no `until`. It holds for its default time, which keeps the twist on screen while the voice explains it.
+- Readings learned: 評定 is read ヒョオジョオ, so write ひょうてい. 過去問 is fine as かこもん. Ａ (full-width) reads エイ; anchors use エイ, not エエ.
+- Anchors: copy the kana without the `/` and `'` separators that the tts step prints.

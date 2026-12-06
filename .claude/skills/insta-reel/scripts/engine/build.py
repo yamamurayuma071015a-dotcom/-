@@ -28,7 +28,8 @@ SE_GAIN = {"anime_text-impact1": -9, "anime_incorrect1": -11, "anime_news-title1
 # fx name -> (台本での呼び名, default SE)
 FX = {"punch": ("一瞬ズームイン", "anime_text-impact1"), "drop": ("一瞬無音→ドン", "anime_text-impact1"),
       "qzoom": ("問いかけズーム", None), "blur": ("ぼかし→ピント", "anime_shine1"),
-      "count": ("高速カウントダウン", "anime_pa1"), "cut": ("画面割り込み", "anime_news-title1")}
+      "count": ("高速カウントダウン", "anime_pa1"), "cut": ("画面割り込み", "anime_news-title1"),
+      "ff": ("タイムライン早送り", "button_data-display1")}
 
 
 # ---------------------------------------------------------------- TTS
@@ -214,7 +215,8 @@ class Builder:
                 import math
                 ls = "".join(f'<line x1="{500 + 300 * math.cos(a):.0f}" y1="{500 + 300 * math.sin(a):.0f}" x2="{500 + 470 * math.cos(a):.0f}" y2="{500 + 470 * math.sin(a):.0f}"/>'
                              for a in [i * math.pi / 8 + 0.12 for i in range(16)])
-                burst = f'<svg class="burst" viewBox="0 0 1000 1000">{ls}</svg>'
+                bw = int(sz * 2.5 * (b["burst"] if not isinstance(b["burst"], bool) else 1))  # 1000px at size 400; "burst": 0.8 shrinks it
+                burst = f'<svg class="burst" viewBox="0 0 1000 1000" style="width:{bw}px;height:{bw}px;margin:-{bw // 2}px 0 0 -{bw // 2}px">{ls}</svg>'
             return (f'<div {self.a(t0, "pop")}><div class="b-stat{" bst" if burst else ""}">{burst}<span class="pre" style="font-size:{int(sz*.32)}px">{mk(b.get("pre", ""))}</span>'
                     f'<span class="n" style="font-size:{sz}px">{mk(b["n"])}</span><span class="u" style="font-size:{int(sz*.42)}px">{mk(b.get("u", ""))}</span>'
                     + (f'<span class="cap">{mk(b["cap"])}</span>' if b.get("cap") else "") + "</div></div>")
@@ -328,6 +330,8 @@ class Builder:
             for key in ("text", "sub", "tag"):
                 if f.get(key):
                     d[key] = mk(f[key])
+            if kind == "ff":
+                d["items"] = [{"d": mk(it["d"]), "w": mk(it.get("w", "")), "hl": bool(it.get("hl")), "size": it.get("size")} for it in f["items"]]
             se = f.get("se", FX[kind][1])
             if kind == "count":
                 n, step = f.get("n", 3), f.get("step", 0.3)
@@ -335,6 +339,12 @@ class Builder:
                     self.cue(se, d["t"] + q * step)
                 after = d["t"] + n * step
                 key_t = d["t"]
+            elif kind == "ff":
+                D, H = f.get("dur", 1.2), f.get("hold", 0.4)
+                self.cue(se, d["t"]); self.cue("anime_jean1" if se else None, d["t"] + D)
+                after = d["t"] + D + H + 0.1
+                key_t = d["t"]
+                self.note(name, "早送り：" + " → ".join(strip(it["d"]) + (f'（{strip(it["w"])}）' if it.get("w") else "") for it in f["items"]))
             elif kind == "blur":
                 self.cue(se, d["t"] + f.get("dur", 0.8)); key_t = d["t"] + f.get("dur", 0.8)
             else:
@@ -410,7 +420,7 @@ def write_doc(spec, tl, b, path, mp4_name):
 | 項目 | 内容 |
 |---|---|
 | 投稿先 | Instagram @education_nst_0131（NST+） |
-| 元ネタ | スプレッドシート「threads投稿」→「新規投稿案（12〜1月）」No.{spec["no"]}（投稿日の目安：{spec["post_date"]}） |
+| 元ネタ | スプレッドシート「threads投稿」→「{spec.get("source_tab", "新規投稿案（12〜1月）")}」No.{spec["no"]}（投稿日の目安：{spec["post_date"]}） |
 | 想定視聴者 | {spec["audience"]} |
 | 冒頭フック | {spec.get("hook", "—")} |
 | 尺 / 画角 | {tl["total"]:.1f}秒 / 1080×1920（9:16）/ 30fps |

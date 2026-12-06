@@ -21,6 +21,7 @@ next to this page.
 |---|---|---|
 | `slug` | `"09_toritsu_schedule"` | Same as the folder name; the mp4 is `<slug>.mp4` |
 | `no` | `15` | Idea number in the sheet |
+| `source_tab` | `"追加投稿"` | Optional. The sheet tab the idea comes from (default 「新規投稿案（12〜1月）」). Shown in 台本.md and the index |
 | `post_date` | `"12/18（金）"` | Planned posting date. Write all dates in the narration relative to this date |
 | `title` | `"都立高校入試、推薦と一般で…"` | Goes into 台本.md |
 | `audience` | `"都内の中3の保護者"` | |
@@ -85,7 +86,7 @@ Blocks stack vertically in the content area. Each one animates in at its `at`.
 | `label` | `text`, `color` (`brand` or red) | Small pill heading |
 | `big` | `text`, `size` (px, default 96), `anim` | Big bold text |
 | `box` | `text`, `color` (`red`/`brand`), `size` | Tilted stamp that lands hard (the 「ドン」) |
-| `stat` | `n`, `u`, `pre`, `cap`, `size`, `burst` | Big number. `burst: true` draws red radial lines (数字ドン出し) |
+| `stat` | `n`, `u`, `pre`, `cap`, `size`, `burst` | Big number. `burst: true` draws red radial lines (数字ドン出し); a number scales them (`0.8`) |
 | `card` | `t`, `s`, `v` (`""`, `warn`, `note`, `brand`, `left`), `size` | White card. `warn` has a red frame |
 | `head` | `text`, `icon` (`x`/`o`), `size` | Section heading, optionally with a ✕ or ○ icon |
 | `note` | `text` | Small grey text (≤ about 28 characters per line) |
@@ -114,6 +115,7 @@ Put these in a scene's `"fx": [ … ]`. `at` is a time spec; `on` is the block i
 | `blur` | `at`, `dur` (≤ 1, default 0.8), `px` (24), `on`, `af` (false hides the corner marks) | ぼかし→ピント with AF corner marks on block `on` |
 | `count` | `at`, `n` (3), `step` (0.3) | 高速カウントダウン overlay; the scene's content stays hidden until it ends |
 | `cut` | `at`, `text`, `sub`, `tag`, `y` (px top, default 700), `hold` or `until` | 画面割り込み: a red panel slides in from the right in 0.3 s and dims the content |
+| `ff` | `at`, `dur` (1.2), `hold` (0.4), `speed` (badge text, default `×8`), `items[{d, w, hl, size}]`, `text` | タイムライン早送り: a ▶▶ badge, a track and a row of date/word chips that scrolls under a playhead (linear to 90 %, then eases out). The chip under the playhead turns green, an `hl` chip red. `d` is the big text (date or topic), `w` the small line, `size` overrides the `d` font size (default 86). The scene's content stays dim until `dur + hold` |
 
 ## 7. Inline markup (text fields of blocks)
 
