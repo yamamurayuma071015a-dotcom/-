@@ -57,7 +57,10 @@ Narration (`tts`):
   準1級/準2級 after と (「3級と準2級」 reads ナズラエ) → じゅん1級/じゅん2級, と一言 → と、ひとこと, 二次の間 → 二次の、あいだ, 1試合 → いっしあい,
   焦る → あせる (reads コゲル), 大問 → だいもん (reads ダイトイ), 訳 → やく (reads ワケ), 何ですか → なんですか,
   振り返り → ふりかえり (reads フリガエリ), その分 → そのぶん (reads ソノワケ), 並べて → ならべて (reads ナベテ),
-  一言 → ひとこと (reads イチゲン), 録る → とる (reads ロクル), 「表現はいりません」 → 「表現は、いりません」 (reads ハイリマセン).
+  一言 → ひとこと (reads イチゲン), 録る → とる (reads ロクル), 「表現はいりません」 → 「表現は、いりません」 (reads ハイリマセン),
+  2文目/3文目 → にぶんめ/さんぶんめ (reads サンアヤメ), 2題目 → にだいめ (reads ニダイモク), 3A → さんエー (reads サンアンペア),
+  比べっこ → くらべっこ (reads ヒベッコ), 少し体を → すこし体を (reads ショオシタイ), 〜と入れ替える → 〜と、入れかえる (reads トイレ),
+  Pleaseの後 → プリーズのあと (後 reads ゴ). In a generator, a save() wrapper that rewrites 大問/過去問/空所 in every `tts` saves misses.
   Anchors use the engine's kana, not the dictionary's: 英語 → エエゴ, 英検 → エエケン, 合格 → ゴオカク, 否定 → ヒテエ.
   Check the printed kana after every `tts` step; that is where new misreadings show up. The step prints kana only for lines
   it re-synthesises; the full list is in `build/voice/*.json` (`"kana"`), so scan that for a whole batch before rendering.
