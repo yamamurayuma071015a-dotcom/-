@@ -55,7 +55,8 @@ Narration (`tts`):
 - Watch for misreadings. Write these in kana: 過去問 → かこもん, 空所 → くうしょ, MARCH → マーチ, CSE → シーエスイー,
   S-CBT → エスシービーティー, ESAT-J → イーサットジェイ, This/These/They → ディス、ジーズ、ゼイ, 評定 → ひょうてい,
   準2級 after と (「3級と準2級」 reads ナズラエ) → じゅん2級, と一言 → と、ひとこと, 二次の間 → 二次の、あいだ, 1試合 → いっしあい,
-  焦る → あせる (reads コゲル), 大問 → だいもん (reads ダイトイ), 訳 → やく (reads ワケ), 何ですか → なんですか.
+  焦る → あせる (reads コゲル), 大問 → だいもん (reads ダイトイ), 訳 → やく (reads ワケ), 何ですか → なんですか,
+  振り返り → ふりかえり (reads フリガエリ), その分 → そのぶん (reads ソノワケ).
   Check the printed kana after every `tts` step; that is where new misreadings show up. The step prints kana only for lines
   it re-synthesises; the full list is in `build/voice/*.json` (`"kana"`), so scan that for a whole batch before rendering.
 
