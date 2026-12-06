@@ -53,8 +53,10 @@ Structure that works (about 9–13 lines, 5–6 scenes):
 Narration (`tts`):
 - 1.25× speed (1.15 for emotional reels), style ノーマル 13. Short sentences joined with 、
 - Watch for misreadings. Write these in kana: 過去問 → かこもん, 空所 → くうしょ, MARCH → マーチ, CSE → シーエスイー,
-  S-CBT → エスシービーティー, ESAT-J → イーサットジェイ, This/These/They → ディス、ジーズ、ゼイ. Check the printed kana after
-  every `tts` step; that is where new misreadings show up.
+  S-CBT → エスシービーティー, ESAT-J → イーサットジェイ, This/These/They → ディス、ジーズ、ゼイ, 評定 → ひょうてい,
+  準2級 after と (「3級と準2級」 reads ナズラエ) → じゅん2級, と一言 → と、ひとこと, 二次の間 → 二次の、あいだ, 1試合 → いっしあい.
+  Check the printed kana after every `tts` step; that is where new misreadings show up. The step prints kana only for lines
+  it re-synthesises; the full list is in `build/voice/*.json` (`"kana"`), so scan that for a whole batch before rendering.
 
 Subtitles (`sub`): at most 2 lines per chunk, about 14 full-width characters per line. Split longer lines with `sub_at`.
 The subtitle can be shorter than the narration, but it must not contradict it.
