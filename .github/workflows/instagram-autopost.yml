@@ -1,0 +1,124 @@
+name: Instagram 自動投稿
+
+on:
+  # 1時間ごとに posts.yaml をチェックして、時刻になった動画を投稿します。
+  # 時刻は UTC（日本時間 -9時間）。「17 * * * *」= 毎時17分。
+  # GitHub が混雑していると数分〜数十分遅れることがあります。
+  schedule:
+    - cron: "17 * * * *"
+
+  # GitHub の Actions 画面から手動で実行（動作確認・今すぐ投稿など）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "実行内容"
+        type: choice
+        default: run
+        options:
+          - run       # 時刻になった動画を投稿
+          - dry-run   # 投稿せずに、何が投稿されるかだけ表示
+          - check     # トークンとアカウントの接続確認
+          - status    # 投稿予定・投稿済みの一覧
+          - validate  # posts.yaml と動画ファイルのチェック
+
+  # posts.yaml や動画を更新したら、書き方に間違いがないか自動チェック（投稿はしません）
+  push:
+    paths:
+      - "instagram-autopost/**"
+      - ".github/workflows/instagram-autopost.yml"
+  pull_request:
+    paths:
+      - "instagram-autopost/**"
+      - ".github/workflows/instagram-autopost.yml"
+
+# 同時に2つ動いて二重投稿にならないように、1つずつ順番に実行します
+concurrency:
+  group: instagram-autopost
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: instagram-autopost
+
+jobs:
+  validate:
+    name: チェック
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: instagram-autopost/requirements*.txt
+      - name: インストール
+        run: |
+          pip install -r requirements-dev.txt
+          command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+      - name: テスト
+        run: python -m pytest -q
+      - name: posts.yaml と動画のチェック
+        run: python -m autopost validate
+
+  post:
+    name: 投稿
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # 投稿記録（state.json）を保存するため
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: instagram-autopost/requirements*.txt
+      - name: インストール
+        run: pip install -r requirements.txt
+
+      - name: 実行
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_API_HOST: ${{ vars.IG_API_HOST }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+          MODE: ${{ inputs.mode || 'run' }}
+        run: |
+          case "$MODE" in
+            run)      python -m autopost run ;;
+            dry-run)  python -m autopost run --dry-run ;;
+            check)    python -m autopost check ;;
+            status)   python -m autopost status ;;
+            validate) python -m autopost validate ;;
+            *) echo "不明なモード: $MODE"; exit 1 ;;
+          esac
+
+      - name: 投稿記録（state.json）を保存
+        if: always()
+        run: |
+          if [ -z "$(git status --porcelain -- state.json)" ]; then
+            echo "投稿記録に変更はありません。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git commit -m "Instagram 投稿記録を更新 [skip ci]"
+          for i in 1 2 3 4; do
+            if git pull --rebase --quiet origin "$GITHUB_REF_NAME" && git push --quiet origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "投稿記録を保存しました。"
+              exit 0
+            fi
+            sleep $((i * 5))
+          done
+          echo "::error::投稿記録を保存できませんでした。二重投稿を防ぐため、state.json を確認してください。"
+          exit 1
