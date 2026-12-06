@@ -56,7 +56,9 @@ Narration (`tts`):
   S-CBT → エスシービーティー, ESAT-J → イーサットジェイ, This/These/They → ディス、ジーズ、ゼイ, 評定 → ひょうてい,
   準1級/準2級 after と (「3級と準2級」 reads ナズラエ) → じゅん1級/じゅん2級, と一言 → と、ひとこと, 二次の間 → 二次の、あいだ, 1試合 → いっしあい,
   焦る → あせる (reads コゲル), 大問 → だいもん (reads ダイトイ), 訳 → やく (reads ワケ), 何ですか → なんですか,
-  振り返り → ふりかえり (reads フリガエリ), その分 → そのぶん (reads ソノワケ), 並べて → ならべて (reads ナベテ).
+  振り返り → ふりかえり (reads フリガエリ), その分 → そのぶん (reads ソノワケ), 並べて → ならべて (reads ナベテ),
+  一言 → ひとこと (reads イチゲン), 録る → とる (reads ロクル), 「表現はいりません」 → 「表現は、いりません」 (reads ハイリマセン).
+  Anchors use the engine's kana, not the dictionary's: 英語 → エエゴ, 英検 → エエケン, 合格 → ゴオカク, 否定 → ヒテエ.
   Check the printed kana after every `tts` step; that is where new misreadings show up. The step prints kana only for lines
   it re-synthesises; the full list is in `build/voice/*.json` (`"kana"`), so scan that for a whole batch before rendering.
 
