@@ -91,7 +91,7 @@ Blocks stack vertically in the content area. Each one animates in at its `at`.
 | `head` | `text`, `icon` (`x`/`o`), `size` | Section heading, optionally with a ✕ or ○ icon |
 | `note` | `text` | Small grey text (≤ about 28 characters per line) |
 | `rows` | `items[{no, m, s, tag, tagc, mark (x/o), at}]`, `red`, `anim` | Numbered list rows; `mark` stamps ✕/○ 0.35 s after the row |
-| `drows` | `items[{d, dow, w, ws, dsize, dim, hl, tag, at}]` | Date rows. `hl` (a time spec) turns on a red frame and the `tag` (default 締切) |
+| `drows` | `items[{d, dow, w, ws, dsize, dim, hl, tag, at}]` | Date rows. `hl` (a time spec) turns on a red frame and the `tag` (default 締切). `hl` must be a time spec, never `true` (build fails with a TypeError), and only for real deadlines, because it adds the 締切 tag |
 | `check` | `t`, `items[{text, s, at}]` | Checklist; ticks appear one by one |
 | `cmp` | `cols[{h, v, vsize, s, c (brand/red/gray), at}]`, `dir` (`"v"` stacks top/bottom) | Side-by-side or stacked comparison |
 | `levels` | `items[{t, hl, new, at}]` | Ladder of grades (2級 / 準2級プラス / 準2級) |
