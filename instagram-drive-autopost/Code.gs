@@ -28,10 +28,18 @@ const CONFIG = {
   CAPTION_MAX_CHARS: 2200,
   CAPTION_MAX_HASHTAGS: 30,
   TOKEN_REFRESH_DAYS: 7,
+  IMPORT_SHEET: '取り込み予定',
+  IMPORT_AHEAD_HOURS: 12, // 投稿日時の何時間前から動画を取り込むか
+  IMPORT_PER_RUN: 3, // 1回のチェックで取り込む本数
+  IMPORT_MAX_BYTES: 50 * 1024 * 1024, // Apps Script で受け取れる大きさ
 };
 
 const COL = { VIDEO: 1, CAPTION: 2, DATE: 3, TYPE: 4, STATUS: 5, NOTE: 6, FILE_ID: 7 };
 const NUM_COLS = 7;
+// 「取り込み予定」シート: URL の動画を投稿日時の少し前にドライブへ取り込み、キャプション付きで投稿リストに載せる
+const ICOL = { URL: 1, NAME: 2, CAPTION: 3, DATE: 4, TYPE: 5, STATUS: 6 };
+const IMPORT_HEADERS = ['動画のURL', 'ファイル名', 'キャプション', '投稿日時', '種類', '取り込み状況'];
+const IMPORT_DONE = '✅ 取り込み済み';
 const HEADERS = ['動画', 'キャプション（自由に書いてください）', '投稿日時（空欄なら自動）', '種類', '状態', '予定・結果', 'ファイルID'];
 const TYPE_REELS = 'リール';
 const TYPE_TRIAL = 'トライアルリール';
@@ -350,6 +358,12 @@ function dailyMaintenance() {
 function runCycle_(options) {
   options = options || {};
   const ctx = loadContext_();
+  try {
+    loadImportFiles_(ctx);
+    importDueVideos_(ctx);
+  } catch (e) {
+    ctx.messages.push('動画の取り込み中にエラー: ' + explainError_(e));
+  }
   syncFolderToList_(ctx);
   const entries = readEntries_(ctx);
 
@@ -1462,6 +1476,142 @@ function withLock_(fn) {
     return fn();
   } finally {
     lock.releaseLock();
+  }
+}
+
+// =====================================================================
+//  URL からの取り込み（取り込み予定シート）
+// =====================================================================
+
+/**
+ * フォルダに置かれた JSON（[{url, file, caption, date, type}, ...]）を「取り込み予定」シートに読み込む。
+ * 読み込んだ JSON は「投稿済み」フォルダへ移す。
+ */
+function loadImportFiles_(ctx) {
+  const it = ctx.folders.queue.getFiles();
+  const jsons = [];
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.isTrashed()) continue;
+    if (/\.json$/i.test(f.getName()) || String(f.getMimeType()) === 'application/json') jsons.push(f);
+  }
+  jsons.forEach(function (f) {
+    let list;
+    try {
+      list = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+      if (!Array.isArray(list)) throw new Error('配列ではありません');
+    } catch (e) {
+      ctx.messages.push('「' + f.getName() + '」を読み込めませんでした（' + (e && e.message) + '）。');
+      f.setName('読み込めません_' + f.getName());
+      f.moveTo(ctx.folders.done);
+      return;
+    }
+    const rows = list
+      .filter(function (x) {
+        return x && (x.url || x.video_url);
+      })
+      .map(function (x) {
+        return [
+          String(x.url || x.video_url),
+          String(x.file || x.name || ''),
+          String(x.caption == null ? '' : x.caption),
+          String(x.date || x.publish_at || ''),
+          String(x.type || ''),
+          '',
+        ];
+      });
+    if (rows.length) {
+      const sheet = ensureImportSheet_(ctx.ss);
+      const start = sheet.getLastRow() + 1;
+      sheet.getRange(start, 1, rows.length, IMPORT_HEADERS.length).setNumberFormat('@');
+      sheet.getRange(start, 1, rows.length, IMPORT_HEADERS.length).setValues(rows);
+    }
+    ctx.messages.push('「' + f.getName() + '」から ' + rows.length + ' 本を「' + CONFIG.IMPORT_SHEET + '」シートに追加しました。');
+    f.setName('読み込み済み_' + f.getName());
+    f.moveTo(ctx.folders.done);
+  });
+}
+
+function ensureImportSheet_(ss) {
+  let sheet = ss.getSheetByName(CONFIG.IMPORT_SHEET);
+  if (sheet) return sheet;
+  sheet = ss.insertSheet(CONFIG.IMPORT_SHEET);
+  sheet.getRange(1, 1, 1, IMPORT_HEADERS.length).setValues([IMPORT_HEADERS]).setFontWeight('bold').setBackground('#e0f2fe');
+  sheet.setFrozenRows(1);
+  sheet.setColumnWidth(ICOL.URL, 160);
+  sheet.setColumnWidth(ICOL.NAME, 200);
+  sheet.setColumnWidth(ICOL.CAPTION, 360);
+  sheet.setColumnWidth(ICOL.DATE, 140);
+  sheet.setColumnWidth(ICOL.TYPE, 120);
+  sheet.setColumnWidth(ICOL.STATUS, 240);
+  return sheet;
+}
+
+/** 投稿日時が近づいた（または日時が空欄の）行の動画を URL から取り込み、投稿リストに載せる */
+function importDueVideos_(ctx) {
+  const sheet = ctx.ss.getSheetByName(CONFIG.IMPORT_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, IMPORT_HEADERS.length).getValues();
+  const now = ctx.now.getTime();
+  const horizon = now + CONFIG.IMPORT_AHEAD_HOURS * 3600000;
+  const due = [];
+  values.forEach(function (v, i) {
+    const row = i + 2;
+    const url = String(v[ICOL.URL - 1] || '').trim();
+    const status = String(v[ICOL.STATUS - 1] || '');
+    if (!url || status.indexOf(IMPORT_DONE) === 0) return;
+    const rawDate = v[ICOL.DATE - 1];
+    let at = null;
+    if (rawDate !== '' && rawDate != null) {
+      at = parseDateCell_(rawDate, ctx.tz);
+      if (!at) {
+        sheet.getRange(row, ICOL.STATUS).setValue('✏ 投稿日時が読み取れません（例: 2026/12/10 19:00）');
+        return;
+      }
+    }
+    if (at && at.getTime() > horizon) return;
+    due.push({ row: row, url: url, name: String(v[ICOL.NAME - 1] || '').trim(), caption: v[ICOL.CAPTION - 1], rawDate: rawDate, at: at, type: String(v[ICOL.TYPE - 1] || '').trim() });
+  });
+  due.sort(function (a, b) {
+    return (a.at ? a.at.getTime() : 0) - (b.at ? b.at.getTime() : 0);
+  });
+
+  let count = 0;
+  for (let i = 0; i < due.length && count < CONFIG.IMPORT_PER_RUN; i++) {
+    if (timeLeft_(ctx) < 150 * 1000) break;
+    const d = due[i];
+    try {
+      const res = UrlFetchApp.fetch(d.url, { muteHttpExceptions: true, followRedirects: true });
+      const code = res.getResponseCode();
+      if (code === 404) {
+        sheet.getRange(d.row, ICOL.STATUS).setValue('⏳ 動画がまだ見つかりません（10分ごとに確認します）');
+        continue;
+      }
+      if (code >= 400) {
+        sheet.getRange(d.row, ICOL.STATUS).setValue('⚠ 取り込めません（HTTP ' + code + '）。あとでもう一度試します');
+        continue;
+      }
+      const blob = res.getBlob();
+      const name = d.name || decodeURIComponent(d.url.split('?')[0].split('/').pop() || 'video.mp4');
+      blob.setName(name);
+      if (/\.mp4$/i.test(name)) blob.setContentType('video/mp4');
+      else if (/\.mov$/i.test(name)) blob.setContentType('video/quicktime');
+      const file = ctx.folders.queue.createFile(blob);
+      const type = TYPE_OPTIONS.indexOf(d.type) !== -1 ? d.type : ctx.defaultType;
+      const listRow = ctx.sheet.getLastRow() + 1;
+      ctx.sheet.getRange(listRow, COL.CAPTION).setNumberFormat('@');
+      ctx.sheet
+        .getRange(listRow, 1, 1, NUM_COLS)
+        .setValues([['', d.caption == null ? '' : String(d.caption), d.rawDate == null ? '' : d.rawDate, type, STATUS.PENDING, '', file.getId()]]);
+      ctx.sheet.getRange(listRow, COL.VIDEO).setFormula(videoLinkFormula_(file));
+      const state = loadState_(ctx.props, file.getId());
+      state.addedAt = Date.now();
+      saveState_(ctx.props, file.getId(), state);
+      sheet.getRange(d.row, ICOL.STATUS).setValue(IMPORT_DONE + '（' + Utilities.formatDate(ctx.now, ctx.tz, 'M/d HH:mm') + '）');
+      count++;
+    } catch (e) {
+      sheet.getRange(d.row, ICOL.STATUS).setValue('⚠ 取り込めません: ' + String((e && e.message) || e).slice(0, 200) + '（あとでもう一度試します）');
+    }
   }
 }
 

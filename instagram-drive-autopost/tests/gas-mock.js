@@ -200,6 +200,9 @@ class FakeFolder {
   getUrl() { return 'https://drive.google.com/drive/folders/' + this.id; }
   isTrashed() { return this.trashed; }
   createFolder(name) { return new FakeFolder(this.drive, name, this); }
+  createFile(blob) {
+    return new FakeFile(this.drive, this, blob.name, { size: blob.size, mime: blob.contentType, text: blob.text });
+  }
   files() { return Object.values(this.drive.files).filter((f) => f.parent === this); }
   getFiles() {
     const list = this.files();
@@ -222,6 +225,7 @@ class FakeFile {
       access: 'PRIVATE',
       permission: 'NONE',
       sharingLocked: !!opts.sharingLocked,
+      text: opts.text,
     });
     drive.files[this.id] = this;
   }
@@ -231,7 +235,11 @@ class FakeFile {
   getMimeType() { return this.mime; }
   getDateCreated() { return { getTime: () => this.created }; }
   isTrashed() { return this.trashed; }
-  getBlob() { return { fakeBlobOf: this.id, size: this.size }; }
+  getBlob() {
+    const text = this.text;
+    return { fakeBlobOf: this.id, size: this.size, getDataAsString: () => text };
+  }
+  setName(n) { this.name = n; return this; }
   moveTo(folder) { this.parent = folder; return this; }
   getSharingAccess() { return { toString: () => this.access }; }
   getSharingPermission() { return { toString: () => this.permission }; }
@@ -262,6 +270,10 @@ class FakeDrive {
   folderNamed(name) { return Object.values(this.folders).find((f) => f.name === name); }
   addVideo(name, opts) {
     return new FakeFile(this, this.folderNamed('Instagram自動投稿'), name, opts);
+  }
+  addJson(name, data) {
+    const text = typeof data === 'string' ? data : JSON.stringify(data);
+    return new FakeFile(this, this.folderNamed('Instagram自動投稿'), name, { mime: 'application/json', text, size: text.length });
   }
 }
 
@@ -294,6 +306,7 @@ class FakeInstagram {
     this.published = [];
     this.seq = 5000;
     this.queuedErrors = {};
+    this.remoteFiles = {};
   }
   json(status, body) {
     return { getResponseCode: () => status, getContentText: () => JSON.stringify(body) };
@@ -310,6 +323,20 @@ class FakeInstagram {
     if (this.queuedErrors[u.pathname] && this.queuedErrors[u.pathname].length) {
       const [status, body] = this.queuedErrors[u.pathname].shift();
       return this.json(status, body);
+    }
+
+    if (u.host === 'raw.githubusercontent.com') {
+      const remote = this.remoteFiles && this.remoteFiles[url];
+      if (!remote) return { getResponseCode: () => 404, getContentText: () => '404: Not Found' };
+      const blob = {
+        name: url.split('/').pop(),
+        size: remote.size || 15 * 1024 * 1024,
+        contentType: 'application/octet-stream',
+        setName(n) { this.name = n; return this; },
+        setContentType(t) { this.contentType = t; return this; },
+        getName() { return this.name; },
+      };
+      return { getResponseCode: () => 200, getBlob: () => blob };
     }
 
     if (u.host === 'rupload.facebook.com') {

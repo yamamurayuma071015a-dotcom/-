@@ -318,6 +318,96 @@ test('前のバージョンで作ったシートにも、新しい設定項目�
   assert.equal(sheet.getLastRow(), rowsBefore, '2回目以降は追加しない');
 });
 
+// ------------------------------------------------------------------ URL からの取り込み
+
+const RAW = 'https://raw.githubusercontent.com/owner/repo/branch/reels/';
+function importSheet(env) {
+  const sh = env.ss.getSheetByName('取り込み予定');
+  const out = [];
+  for (let r = 2; r <= sh.getLastRow(); r++) out.push({ url: sh.get(r, 1), name: sh.get(r, 2), caption: sh.get(r, 3), date: sh.get(r, 4), type: sh.get(r, 5), status: sh.get(r, 6) });
+  return out;
+}
+
+test('JSON を置くと取り込み予定になり、投稿日時が近いものからキャプション付きで投稿リストに入る', () => {
+  const env = createEnv({ now: '2026-12-07T14:20:00+09:00' }).ready();
+  env.ig.remoteFiles[RAW + 'a.mp4'] = { size: 15 * 1024 * 1024 };
+  env.ig.remoteFiles[RAW + 'b.mp4'] = { size: 16 * 1024 * 1024 };
+  env.ig.remoteFiles[RAW + 'c.mp4'] = { size: 16 * 1024 * 1024 };
+  env.drive.addJson('schedule.json', [
+    { url: RAW + 'a.mp4', file: '02_a.mp4', caption: '=最初の動画 #英検', date: '2026/12/07 14:30', type: 'トライアルリール' },
+    { url: RAW + 'b.mp4', file: '03_b.mp4', caption: '二本目', date: '2026/12/07 15:00', type: 'トライアルリール' },
+    { url: RAW + 'c.mp4', file: '99_c.mp4', caption: '元日', date: '2027/01/01 19:00', type: 'トライアルリール' },
+    { url: RAW + 'missing.mp4', file: '04_d.mp4', caption: 'まだない', date: '2026/12/07 15:30', type: 'トライアルリール' },
+  ]);
+  env.call('autoRun');
+
+  const imp = importSheet(env);
+  assert.equal(imp.length, 4);
+  assert.match(imp[0].status, /取り込み済み/);
+  assert.match(imp[1].status, /取り込み済み/);
+  assert.equal(imp[2].status, '', '元日の分はまだ取り込まない');
+  assert.match(imp[3].status, /まだ見つかりません/);
+  const json = Object.values(env.drive.files).find((f) => /schedule\.json/.test(f.name));
+  assert.match(json.name, /^読み込み済み_/);
+  assert.equal(json.parent.name, '投稿済み', '読み込んだ JSON は片付ける');
+
+  let rows = env.rows();
+  assert.equal(rows.length, 2, 'フォルダの同期で二重に並ばない');
+  assert.equal(rows[0].caption, '=最初の動画 #英検');
+  assert.equal(rows[0].type, 'トライアルリール');
+  assert.equal(rows[0].date, '2026/12/07 14:30');
+  const f = env.drive.getFileById(rows[0].fileId);
+  assert.equal(f.name, '02_a.mp4');
+  assert.equal(f.mime, 'video/mp4');
+  assert.equal(env.ig.published.length, 0, 'まだ投稿時刻ではない');
+
+  env.setNow('2026-12-07T14:31:00+09:00');
+  env.call('autoRun');
+  assert.equal(env.ig.published.length, 1);
+  assert.equal(env.ig.published[0].caption, '=最初の動画 #英検');
+  assert.equal(env.ig.published[0].trial_params, '{"graduation_strategy":"MANUAL"}');
+
+  // 後からアップロードされた動画は次のチェックで取り込まれる
+  env.ig.remoteFiles[RAW + 'missing.mp4'] = { size: 10 * 1024 * 1024 };
+  env.advanceMinutes(10);
+  env.call('autoRun');
+  assert.match(importSheet(env)[3].status, /取り込み済み/);
+  assert.equal(env.rows().length, 3);
+
+  // 元日の12時間前になったら取り込む
+  env.setNow('2027-01-01T08:00:00+09:00');
+  env.call('autoRun');
+  assert.match(importSheet(env)[2].status, /取り込み済み/);
+});
+
+test('取り込みは1回に3本まで、日時の読めない行は印を付ける', () => {
+  const env = createEnv({ now: '2026-12-07T14:00:00+09:00' }).ready();
+  const list = [];
+  for (let i = 0; i < 5; i++) {
+    env.ig.remoteFiles[RAW + i + '.mp4'] = {};
+    list.push({ url: RAW + i + '.mp4', file: i + '.mp4', caption: 'c' + i, date: '2026/12/07 2' + i + ':00' });
+  }
+  list.push({ url: RAW + 'x.mp4', file: 'x.mp4', caption: 'x', date: 'あした' });
+  env.drive.addJson('more.json', list);
+  env.call('autoRun');
+  assert.equal(env.rows().length, 3);
+  assert.equal(env.rows()[0].type, 'リール', '種類が空なら「新しい動画の種類」');
+  assert.match(importSheet(env)[5].status, /読み取れません/);
+  env.advanceMinutes(10);
+  env.call('autoRun');
+  assert.equal(env.rows().length, 5);
+});
+
+test('壊れた JSON は読み込まずに片付けて知らせる', () => {
+  const env = createEnv({ now: '2026-12-07T14:00:00+09:00' }).ready();
+  env.drive.addJson('broken.json', '{not json');
+  env.call('autoRun');
+  const f = Object.values(env.drive.files).find((x) => /broken/.test(x.name));
+  assert.match(f.name, /^読み込めません_/);
+  assert.equal(env.ss.getSheetByName('取り込み予定'), null);
+  assert.equal(env.rows().length, 0);
+});
+
 // ------------------------------------------------------------------ アップロード方法の切り替え
 
 test('直接アップロードが使えないときは、Google ドライブのリンク経由に自動で切り替える', () => {
