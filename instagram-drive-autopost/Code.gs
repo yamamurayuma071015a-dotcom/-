@@ -34,7 +34,10 @@ const COL = { VIDEO: 1, CAPTION: 2, DATE: 3, TYPE: 4, STATUS: 5, NOTE: 6, FILE_I
 const NUM_COLS = 7;
 const HEADERS = ['動画', 'キャプション（自由に書いてください）', '投稿日時（空欄なら自動）', '種類', '状態', '予定・結果', 'ファイルID'];
 const TYPE_REELS = 'リール';
+const TYPE_TRIAL = 'トライアルリール';
 const TYPE_STORIES = 'ストーリーズ';
+const TYPE_OPTIONS = [TYPE_REELS, TYPE_TRIAL, TYPE_STORIES];
+const SHEET_VERSION = 2; // シートの形を変えたら上げる（古いシートに新しい項目を追加するため）
 
 const STATUS = {
   PENDING: '⏳ 投稿待ち',
@@ -51,6 +54,8 @@ const SETTING = {
   TIMES: '投稿する時刻',
   PER_SLOT: '1回に投稿する本数',
   FOOTER: 'いつも付ける文',
+  DEFAULT_TYPE: '新しい動画の種類',
+  TRIAL: 'トライアルリールの公開',
   MAIL: '通知メール',
   ACCOUNT: 'Instagramアカウント',
   TOKEN_EXPIRES: 'トークンの有効期限',
@@ -62,6 +67,12 @@ const SETTING_ROWS = [
   [SETTING.TIMES, '19:00', '毎日この時刻に、投稿待ちの動画を古い順に投稿します。「12:00, 19:00」のように複数OK。「すぐ」にすると動画を入れて10〜20分後に投稿'],
   [SETTING.PER_SLOT, 1, '上の時刻ごとに何本投稿するか'],
   [SETTING.FOOTER, '', 'すべてのキャプションの最後に付け足す文（例: #オンライン家庭教師 #英検）。空欄でもOK'],
+  [SETTING.DEFAULT_TYPE, TYPE_REELS, 'フォルダに入れた動画の「種類」の最初の値。「リール」「トライアルリール」「ストーリーズ」のどれか（あとから行ごとに変更できます）'],
+  [
+    SETTING.TRIAL,
+    '手動',
+    'トライアルリールは、まずフォロワー以外にだけ表示されます。「手動」: フォロワーにも公開するかは Instagram アプリで自分で決める／「自動」: 反応が良ければ Instagram が自動でフォロワーにも公開',
+  ],
   [SETTING.MAIL, '投稿とエラー', '「投稿とエラー」「エラーのみ」「送らない」のどれか'],
   [SETTING.ACCOUNT, '（未登録）', 'メニュー「② Instagramのトークンを登録」で自動的に入ります'],
   [SETTING.TOKEN_EXPIRES, '', '自動で更新されます（何もしなくてOK）'],
@@ -80,6 +91,7 @@ const PROP = {
   UPLOAD_METHOD: 'UPLOAD_METHOD',
   LAST_SLOT: 'LAST_SLOT',
   AUTH_ALERT_AT: 'AUTH_ALERT_AT',
+  SHEET_VERSION: 'SHEET_VERSION',
   STATE_PREFIX: 'st_',
 };
 
@@ -114,6 +126,7 @@ function setup() {
   const props = PropertiesService.getScriptProperties();
   ensureListSheet_(ss);
   ensureSettingsSheet_(ss);
+  upgradeSheets_(ss, props);
   const folders = ensureFolders_(props);
   setSettingLink_(ss, SETTING.FOLDER, folders.queue.getUrl(), '📁 ' + folders.queue.getName() + '（クリックで開く）');
   installTriggers_();
@@ -375,6 +388,7 @@ function loadContext_() {
   ensureListSheet_(ss);
   ensureSettingsSheet_(ss);
   const props = PropertiesService.getScriptProperties();
+  upgradeSheets_(ss, props);
   const settings = readSettings_(ss);
   const ctx = apiContext_(props);
   ctx.ss = ss;
@@ -398,6 +412,8 @@ function loadContext_() {
   const perSlot = parseInt(settings[SETTING.PER_SLOT], 10);
   ctx.perSlot = perSlot > 0 ? Math.min(perSlot, CONFIG.MAX_POSTS_PER_RUN) : 1;
   ctx.footer = String(settings[SETTING.FOOTER] || '').trim();
+  ctx.defaultType = TYPE_OPTIONS.indexOf(String(settings[SETTING.DEFAULT_TYPE] || '').trim()) !== -1 ? String(settings[SETTING.DEFAULT_TYPE]).trim() : TYPE_REELS;
+  ctx.trialStrategy = String(settings[SETTING.TRIAL] || '').indexOf('自動') !== -1 ? 'SS_PERFORMANCE' : 'MANUAL';
   return ctx;
 }
 
@@ -440,7 +456,7 @@ function syncFolderToList_(ctx) {
     const state = loadState_(ctx.props, f.getId());
     if (state.status === 'published') return; // 投稿済みの動画が戻ってきても再投稿しない
     const row = sheet.getLastRow() + 1;
-    sheet.getRange(row, 1, 1, NUM_COLS).setValues([['', '', '', TYPE_REELS, STATUS.PENDING, '', f.getId()]]);
+    sheet.getRange(row, 1, 1, NUM_COLS).setValues([['', '', '', ctx.defaultType, STATUS.PENDING, '', f.getId()]]);
     sheet.getRange(row, COL.VIDEO).setFormula(videoLinkFormula_(f));
     state.addedAt = Date.now();
     saveState_(ctx.props, f.getId(), state);
@@ -479,6 +495,8 @@ function readEntries_(ctx) {
       name: String(v[COL.VIDEO - 1] || ''),
       caption: String(v[COL.CAPTION - 1] == null ? '' : v[COL.CAPTION - 1]).trim(),
       mediaType: String(v[COL.TYPE - 1] || '').indexOf('ストーリー') !== -1 ? 'STORIES' : 'REELS',
+      trial: String(v[COL.TYPE - 1] || '').indexOf('トライアル') !== -1,
+      trialStrategy: ctx.trialStrategy,
       statusText: String(v[COL.STATUS - 1] || ''),
       noteText: String(v[COL.NOTE - 1] || ''),
       problems: [],
@@ -669,7 +687,12 @@ function containerParams_(entry) {
   const p = { media_type: entry.mediaType };
   if (entry.mediaType === 'REELS') {
     if (entry.fullCaption) p.caption = entry.fullCaption;
-    p.share_to_feed = 'true';
+    if (entry.trial) {
+      // トライアルリール: まずフォロワー以外に表示。フォロワーへの公開は MANUAL（自分で決める）か SS_PERFORMANCE（反応が良ければ自動）
+      p.trial_params = JSON.stringify({ graduation_strategy: entry.trialStrategy || 'MANUAL' });
+    } else {
+      p.share_to_feed = 'true';
+    }
   }
   return p;
 }
@@ -706,9 +729,9 @@ function finishPublished_(ctx, entry, file, state, mediaId) {
   } catch (e) {
     // 移動できなくても、記録があるので二重投稿はしない
   }
-  const when = formatDateJa_(now_(), ctx.tz) + ' に投稿';
+  const when = (entry.trial ? 'トライアルリールとして ' : '') + formatDateJa_(now_(), ctx.tz) + ' に投稿';
   setRow_(ctx, entry, STATUS.PUBLISHED, permalink ? '投稿を見る ↗（' + when + '）' : when, permalink);
-  ctx.posted.push({ name: entry.name, permalink: permalink });
+  ctx.posted.push({ name: entry.name + (entry.trial ? '（トライアルリール）' : ''), permalink: permalink });
 }
 
 function recordError_(ctx, entry, file, state, e) {
@@ -1089,9 +1112,29 @@ function ensureListSheet_(ss) {
   sheet.getRange('C2:C').setNumberFormat('yyyy/mm/dd hh:mm');
   sheet
     .getRange('D2:D')
-    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList([TYPE_REELS, TYPE_STORIES], true).build());
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(TYPE_OPTIONS, true).build());
   sheet.hideColumns(COL.FILE_ID);
   return sheet;
+}
+
+/** 前のバージョンで作ったシートに、新しい選択肢や設定項目を追加する（1回だけ） */
+function upgradeSheets_(ss, props) {
+  if (Number(props.getProperty(PROP.SHEET_VERSION) || 0) >= SHEET_VERSION) return;
+  ss.getSheetByName(CONFIG.LIST_SHEET)
+    .getRange('D2:D')
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(TYPE_OPTIONS, true).build());
+  const sheet = ss.getSheetByName(CONFIG.SETTINGS_SHEET);
+  const last = sheet.getLastRow();
+  const labels = last >= 2 ? sheet.getRange(2, 1, last - 1, 1).getValues().map(function (r) {
+    return String(r[0]).trim();
+  }) : [];
+  SETTING_ROWS.forEach(function (r) {
+    if (labels.indexOf(r[0]) !== -1) return;
+    const row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 2).setNumberFormat('@');
+    sheet.getRange(row, 1, 1, 3).setValues([r]);
+  });
+  props.setProperty(PROP.SHEET_VERSION, String(SHEET_VERSION));
 }
 
 function ensureSettingsSheet_(ss) {

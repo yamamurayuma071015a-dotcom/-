@@ -17,8 +17,8 @@ test('初期設定でシート・フォルダ・自動実行が準備される',
   assert.ok(env.drive.folderNamed('投稿済み'));
   assert.deepEqual(env.triggers.map((t) => t.fn).sort(), ['autoRun', 'dailyMaintenance']);
   assert.equal(env.triggers.find((t) => t.fn === 'autoRun').minutes, 10);
-  assert.equal(env.settings().get(3, 2), '19:00');
-  assert.match(env.settings().get(2, 2), /Instagram自動投稿/);
+  assert.equal(env.setting('投稿する時刻'), '19:00');
+  assert.match(env.setting('動画を入れるフォルダ'), /Instagram自動投稿/);
   assert.match(env.ui.lastAlert().body, /トークンを登録/);
 
   // 2回実行してもフォルダやトリガーが増えない
@@ -31,8 +31,8 @@ test('Instagramログインのトークンを登録できる', () => {
   const env = createEnv().ready();
   assert.equal(env.props.getProperty('IG_HOST'), 'graph.instagram.com');
   assert.equal(env.props.getProperty('IG_USER_ID'), env.ig.userId);
-  assert.equal(env.settings().get(7, 2), '@tutor_official');
-  assert.match(env.settings().get(8, 2), /2027\/02\/0\d ごろ/);
+  assert.equal(env.setting('Instagramアカウント'), '@tutor_official');
+  assert.match(env.setting('トークンの有効期限'), /2027\/02\/0\d ごろ/);
   assert.match(env.ui.lastAlert().title, /接続できました/);
 });
 
@@ -77,7 +77,7 @@ test('動画を入れる → リストに追加 → 19時に投稿 → 投稿済
 
   // キャプションを書く
   env.setCell(2, 2, '英検2級のコツ📚\n#英検');
-  env.settings().set(5, 2, '#オンライン家庭教師');
+  env.setSetting('いつも付ける文', '#オンライン家庭教師');
 
   env.setNow('2026-12-08T19:05:00+09:00');
   env.call('autoRun');
@@ -129,8 +129,8 @@ test('19時台に動画を入れたら、その回の投稿として投稿され
 
 test('複数の時刻・1回に2本', () => {
   const env = createEnv({ now: '2026-12-08T08:00:00+09:00' }).ready();
-  env.settings().set(3, 2, '12:00、19:00');
-  env.settings().set(4, 2, '2');
+  env.setSetting('投稿する時刻', '12:00、19:00');
+  env.setSetting('1回に投稿する本数', '2');
   for (let i = 1; i <= 5; i++) {
     env.drive.addVideo(`v${i}.mp4`);
     env.advanceMinutes(1);
@@ -171,7 +171,7 @@ test('投稿日時を指定した動画は、その時刻に投稿される（�
 
 test('「すぐ」設定: 動画を入れて5分以上たってから投稿', () => {
   const env = createEnv({ now: '2026-12-08T03:00:00+09:00' }).ready();
-  env.settings().set(3, 2, 'すぐ');
+  env.setSetting('投稿する時刻', 'すぐ');
   env.drive.addVideo('quick.mp4');
   env.call('autoRun');
   assert.equal(env.ig.published.length, 0, 'キャプションを書く時間を残す');
@@ -200,6 +200,75 @@ test('ストーリーズにはキャプションを送らない', () => {
   assert.equal(p.media_type, 'STORIES');
   assert.equal(p.caption, undefined);
   assert.equal(p.share_to_feed, undefined);
+});
+
+// ------------------------------------------------------------------ トライアルリール
+
+test('トライアルリール: フォロワー以外に表示（フォロワーへの公開は手動）', () => {
+  const env = createEnv({ now: '2026-12-08T10:00:00+09:00' }).ready();
+  env.drive.addVideo('trial.mp4');
+  env.call('autoRun');
+  assert.equal(env.rows()[0].type, 'リール', '最初はふつうのリール');
+  env.setCell(2, 4, 'トライアルリール');
+  env.setCell(2, 2, 'お試し投稿 #英検');
+  env.setNow('2026-12-08T19:02:00+09:00');
+  env.call('autoRun');
+  const p = env.ig.published[0];
+  assert.equal(p.media_type, 'REELS');
+  assert.equal(p.trial_params, '{"graduation_strategy":"MANUAL"}');
+  assert.equal(p.share_to_feed, undefined, 'トライアルリールにはフィード共有を付けない');
+  assert.equal(p.caption, 'お試し投稿 #英検');
+  assert.match(env.rows()[0].note, /トライアルリールとして 12\/8\(火\) 19:0\d に投稿/);
+  assert.match(env.mails[0].body, /trial\.mp4（トライアルリール）/);
+});
+
+test('トライアルリール: 「自動」なら反応が良いときにフォロワーにも公開（SS_PERFORMANCE）', () => {
+  const env = createEnv({ now: '2026-12-08T19:00:00+09:00' }).ready();
+  env.setSetting('トライアルリールの公開', '自動');
+  env.setSetting('新しい動画の種類', 'トライアルリール');
+  env.drive.addVideo('a.mp4');
+  env.call('autoRun');
+  assert.equal(env.rows()[0].type, 'トライアルリール', '新しい動画の種類の設定が使われる');
+  assert.equal(env.ig.published[0].trial_params, '{"graduation_strategy":"SS_PERFORMANCE"}');
+});
+
+test('トライアルリール: ドライブのリンク経由でも同じ設定で投稿される', () => {
+  const env = createEnv({ now: '2026-12-08T19:00:00+09:00', ig: { resumableSupported: false } }).ready();
+  env.setSetting('新しい動画の種類', 'トライアルリール');
+  env.drive.addVideo('a.mp4');
+  env.call('autoRun');
+  const p = env.ig.published[0];
+  assert.ok(p.video_url);
+  assert.equal(p.trial_params, '{"graduation_strategy":"MANUAL"}');
+});
+
+test('「新しい動画の種類」が読めない値なら、ふつうのリールにする', () => {
+  const env = createEnv({ now: '2026-12-08T10:00:00+09:00' }).ready();
+  env.setSetting('新しい動画の種類', 'おためし');
+  env.drive.addVideo('a.mp4');
+  env.call('autoRun');
+  assert.equal(env.rows()[0].type, 'リール');
+});
+
+test('前のバージョンで作ったシートにも、新しい設定項目が自動で追加される', () => {
+  const env = createEnv({ now: '2026-12-08T10:00:00+09:00' }).ready();
+  // 古いバージョンの状態を再現: 新しい2項目がなく、バージョン記録もない
+  const sheet = env.settings();
+  const old = [];
+  for (let r = 2; r <= sheet.getLastRow(); r++) old.push([sheet.get(r, 1), sheet.get(r, 2), sheet.get(r, 3)]);
+  sheet.cells = {};
+  sheet.set(1, 1, '項目');
+  old.filter((r) => r[0] !== '新しい動画の種類' && r[0] !== 'トライアルリールの公開').forEach((r, i) => r.forEach((v, c) => sheet.set(i + 2, c + 1, v)));
+  env.props.deleteProperty('SHEET_VERSION');
+  assert.throws(() => env.settingRow('トライアルリールの公開'));
+
+  env.call('autoRun');
+  assert.equal(env.setting('新しい動画の種類'), 'リール');
+  assert.equal(env.setting('トライアルリールの公開'), '手動');
+  assert.equal(env.setting('Instagramアカウント'), '@tutor_official', '既存の値はそのまま');
+  const rowsBefore = sheet.getLastRow();
+  env.call('autoRun');
+  assert.equal(sheet.getLastRow(), rowsBefore, '2回目以降は追加しない');
 });
 
 // ------------------------------------------------------------------ アップロード方法の切り替え
@@ -367,7 +436,7 @@ test('トークンは1週間ごとに自動で更新される（Instagramログ�
   env.call('dailyMaintenance');
   assert.notEqual(env.props.getProperty('IG_TOKEN'), first);
   assert.equal(env.props.getProperty('IG_TOKEN'), env.ig.token);
-  assert.match(env.settings().get(8, 2), /2027\/02\/\d\d ごろ（毎週自動で延長されます）/);
+  assert.match(env.setting('トークンの有効期限'), /2027\/02\/\d\d ごろ（毎週自動で延長されます）/);
 });
 
 // ------------------------------------------------------------------ 入力の間違い
@@ -444,10 +513,10 @@ test('一時停止と再開', () => {
   const env = createEnv().ready();
   env.call('pauseAutoPost');
   assert.equal(env.triggers.length, 0);
-  assert.equal(env.settings().get(9, 2), '停止中');
+  assert.equal(env.setting('自動投稿'), '停止中');
   env.call('resumeAutoPost');
   assert.equal(env.triggers.length, 2);
-  assert.match(env.settings().get(9, 2), /動作中/);
+  assert.match(env.setting('自動投稿'), /動作中/);
 });
 
 test('投稿数の上限（24時間で100件）に達していたら投稿しない', () => {

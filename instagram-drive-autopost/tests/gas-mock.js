@@ -346,6 +346,16 @@ class FakeInstagram {
       if (params.upload_type === 'resumable' && !this.resumableSupported) {
         return this.err(400, 'Invalid parameter', 100, { error_user_msg: 'upload_type is not supported' });
       }
+      if (params.trial_params !== undefined) {
+        let tp;
+        try {
+          tp = JSON.parse(params.trial_params);
+        } catch (e) {
+          return this.err(400, 'trial_params must be JSON', 100);
+        }
+        if (params.media_type !== 'REELS') return this.err(400, 'trial_params is only for REELS', 100);
+        if (!['MANUAL', 'SS_PERFORMANCE'].includes(tp.graduation_strategy)) return this.err(400, 'Invalid graduation_strategy', 100);
+      }
       const id = String(++this.seq);
       const c = { id, params, polls: 0, status: null, uploaded: !!params.video_url };
       this.containers[id] = c;
@@ -505,6 +515,18 @@ function createEnv(opts = {}) {
     },
     setCell(row, col, value) {
       env.list().set(row, col, value);
+    },
+    /** 「設定」シートの値を項目名で読み書きする */
+    settingRow(label) {
+      const sheet = env.settings();
+      for (let r = 2; r <= sheet.getLastRow(); r++) if (sheet.get(r, 1) === label) return r;
+      throw new Error('設定項目がありません: ' + label);
+    },
+    setting(label) {
+      return env.settings().get(env.settingRow(label), 2);
+    },
+    setSetting(label, value) {
+      env.settings().set(env.settingRow(label), 2, value);
     },
   };
   return env;
