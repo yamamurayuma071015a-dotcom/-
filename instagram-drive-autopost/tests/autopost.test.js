@@ -46,6 +46,53 @@ test('Facebookログインのトークン（EAA…）も登録できる', () => 
   assert.equal(env.props.getProperty('IG_TOKEN'), 'EAAfacebooktoken');
 });
 
+test('統合ログインのトークン: me でアカウントが分かり、期限なしなら「期限なし」と表示', () => {
+  const env = createEnv({ ig: { token: 'EAAunified', fbPages: false, unifiedMe: true, debugExpiresAt: 0 } });
+  env.call('setup');
+  env.ui.prompts.push('EAAunified');
+  env.call('registerToken');
+  assert.match(env.ui.lastAlert().title, /接続できました/);
+  assert.equal(env.props.getProperty('IG_HOST'), 'graph.facebook.com');
+  assert.equal(env.props.getProperty('IG_USER_ID'), env.ig.userId);
+  assert.equal(env.setting('トークンの有効期限'), '期限なし');
+  const mails = env.mails.length;
+  for (let i = 0; i < 70; i++) {
+    env.advanceMinutes(24 * 60);
+    env.call('dailyMaintenance');
+  }
+  assert.equal(env.mails.length, mails, '期限なしなら期限のお知らせメールは送らない');
+});
+
+test('統合ログインのトークン: アカウントが分からないときは ID を聞いて登録できる', () => {
+  const env = createEnv({ ig: { token: 'EAAsystem', fbPages: false, debugExpiresAt: 1830000000 } });
+  env.call('setup');
+  env.ui.prompts.push('EAAsystem');
+  env.ui.prompts.push(' 17841400000000001 ');
+  env.call('registerToken');
+  assert.match(env.ui.lastAlert().title, /接続できました/);
+  assert.equal(env.props.getProperty('IG_USER_ID'), '17841400000000001');
+  assert.equal(env.setting('Instagramアカウント'), '@tutor_official');
+  assert.match(env.setting('トークンの有効期限'), /^2027\/12\/\d\d ごろ/);
+
+  env.call('testConnection');
+  assert.match(env.ui.lastAlert().title, /接続OK/);
+
+  env.drive.addVideo('a.mp4');
+  env.setNow('2026-12-08T19:00:00+09:00');
+  env.call('autoRun');
+  assert.equal(env.ig.published.length, 1, 'そのまま投稿できる');
+});
+
+test('統合ログインのトークン: 違う ID を入れたら登録しない', () => {
+  const env = createEnv({ ig: { token: 'EAAsystem', fbPages: false } });
+  env.call('setup');
+  env.ui.prompts.push('EAAsystem');
+  env.ui.prompts.push('12345');
+  env.call('registerToken');
+  assert.match(env.ui.lastAlert().title, /接続できませんでした/);
+  assert.equal(env.props.getProperty('IG_TOKEN'), null);
+});
+
 test('間違ったトークンは登録されない', () => {
   const env = createEnv();
   env.call('setup');

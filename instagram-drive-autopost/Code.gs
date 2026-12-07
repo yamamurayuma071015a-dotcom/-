@@ -97,6 +97,7 @@ const PROP = {
 
 const INSTAGRAM_HOST = 'graph.instagram.com';
 const FACEBOOK_HOST = 'graph.facebook.com';
+const NEVER_EXPIRES = 'never';
 const TRANSIENT_CODES = [1, 2, 4, 17, 32, 341, 613];
 const TRANSIENT_SUBCODES = [2207027];
 
@@ -156,7 +157,22 @@ function registerToken() {
   const token = String(res.getResponseText() || '').trim().replace(/\s+/g, '');
   if (!token) return;
   try {
-    const account = connectAccount_(token);
+    let account;
+    try {
+      account = connectAccount_(token);
+    } catch (e) {
+      if (!e || !e.needAccountId) throw e;
+      // 新しい「統合ログイン」のトークンなどは、トークンだけではアカウントが分からないことがある
+      const idRes = ui.prompt(
+        'InstagramアカウントのIDを入力',
+        'トークンを作った画面で、Instagram アカウント名の近くに表示されている「数字のID」を貼り付けて、OK を押してください。',
+        ui.ButtonSet.OK_CANCEL
+      );
+      if (idRes.getSelectedButton() !== ui.Button.OK) return;
+      const manualId = String(idRes.getResponseText() || '').replace(/[^0-9]/g, '');
+      if (!manualId) throw new IgError('ID は数字で入力してください。');
+      account = connectAccount_(token, manualId);
+    }
     const props = PropertiesService.getScriptProperties();
     props.setProperties({
       [PROP.TOKEN]: token,
@@ -164,7 +180,7 @@ function registerToken() {
       [PROP.USER_ID]: account.userId,
       [PROP.USERNAME]: account.username,
       [PROP.TOKEN_SAVED_AT]: String(Date.now()),
-      [PROP.TOKEN_EXPIRES_AT]: String(Date.now() + 60 * 86400000),
+      [PROP.TOKEN_EXPIRES_AT]: account.expiresAt === 0 ? NEVER_EXPIRES : String(account.expiresAt || Date.now() + 60 * 86400000),
     });
     props.deleteProperty(PROP.AUTH_ALERT_AT);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -183,13 +199,14 @@ function registerToken() {
 
 function testConnection() {
   const ui = SpreadsheetApp.getUi();
-  const token = PropertiesService.getScriptProperties().getProperty(PROP.TOKEN);
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty(PROP.TOKEN);
   if (!token) {
     ui.alert('トークンが未登録です', 'メニュー「② Instagramのトークンを登録」を行ってください。', ui.ButtonSet.OK);
     return;
   }
   try {
-    const account = connectAccount_(token);
+    const account = connectAccount_(token, props.getProperty(PROP.USER_ID));
     let quotaText = '';
     try {
       const q = igQuota_(apiContext_());
@@ -980,28 +997,80 @@ function toQuery_(obj) {
     .join('&');
 }
 
-/** トークンからアカウントを調べる。Instagramログイン（IG…）と Facebookログイン（EAA…）の両方に対応。 */
-function connectAccount_(token) {
-  const host = token.indexOf('EAA') === 0 ? FACEBOOK_HOST : INSTAGRAM_HOST;
+/**
+ * トークンからアカウントを調べる。
+ * - Instagramログイン（IG…）: graph.instagram.com
+ * - Facebookログイン / 統合ログイン（EAA… など）: graph.facebook.com
+ * 統合ログインのトークンでアカウントが分からないときは needAccountId 付きのエラーを投げる（ID を聞いてやり直す）。
+ */
+function connectAccount_(token, manualUserId) {
+  const primary = token.indexOf('IG') === 0 ? INSTAGRAM_HOST : FACEBOOK_HOST;
+  try {
+    return connectAccountOnHost_(token, primary, manualUserId);
+  } catch (e) {
+    // 見た目で判断した接続先が違っていた場合に備えて、もう一方も試す
+    if (!isAuthError_(e)) throw e;
+    const other = primary === INSTAGRAM_HOST ? FACEBOOK_HOST : INSTAGRAM_HOST;
+    try {
+      return connectAccountOnHost_(token, other, manualUserId);
+    } catch (e2) {
+      throw e;
+    }
+  }
+}
+
+function connectAccountOnHost_(token, host, manualUserId) {
   const ctx = { token: token, host: host, startedMs: Date.now() };
-  let userId;
-  let username;
+  let userId = '';
+  let username = '';
   if (host === INSTAGRAM_HOST) {
     const me = igRequest_(ctx, 'GET', 'me', { fields: 'user_id,username,account_type' });
     userId = String(me.user_id || me.id);
     username = me.username || '';
   } else {
-    const pages = igRequest_(ctx, 'GET', 'me/accounts', { fields: 'name,instagram_business_account{id,username}' });
-    const page = (pages.data || []).filter(function (p) {
-      return p.instagram_business_account;
-    })[0];
-    if (!page) {
-      throw new IgError(
-        'このトークンでは、Facebookページにつながった Instagram アカウントが見つかりませんでした。Instagram をプロアカウントにして Facebook ページとリンクしてください。'
-      );
+    let firstError = null;
+    const attempt = function (fn) {
+      if (userId) return;
+      try {
+        fn();
+      } catch (e) {
+        if (e && e.name !== 'IgError') throw e;
+        if (!firstError) firstError = e;
+      }
+    };
+    if (manualUserId) {
+      attempt(function () {
+        const acc = igRequest_(ctx, 'GET', String(manualUserId), { fields: 'username' });
+        userId = String(acc.id || manualUserId);
+        username = acc.username || '';
+      });
+      if (!userId && firstError) throw firstError;
     }
-    userId = String(page.instagram_business_account.id);
-    username = page.instagram_business_account.username || page.name || '';
+    // 統合ログイン（Instagram アカウントのトークン）なら me で分かる
+    attempt(function () {
+      const me = igRequest_(ctx, 'GET', 'me', { fields: 'user_id,username' });
+      if (me.user_id) {
+        userId = String(me.user_id);
+        username = me.username || '';
+      }
+    });
+    // Facebookログイン: Facebook ページにつながった Instagram アカウント
+    attempt(function () {
+      const pages = igRequest_(ctx, 'GET', 'me/accounts', { fields: 'name,instagram_business_account{id,username}' });
+      const page = (pages.data || []).filter(function (p) {
+        return p.instagram_business_account;
+      })[0];
+      if (page) {
+        userId = String(page.instagram_business_account.id);
+        username = page.instagram_business_account.username || page.name || '';
+      }
+    });
+    if (!userId) {
+      if (firstError && isAuthError_(firstError) && firstError.code === 190) throw firstError;
+      const err = new IgError('このトークンだけでは、どの Instagram アカウントか分かりませんでした。');
+      err.needAccountId = true;
+      throw err;
+    }
   }
   ctx.userId = userId;
   let warning = '';
@@ -1010,7 +1079,20 @@ function connectAccount_(token) {
   } catch (e) {
     if (isAuthError_(e)) warning = '投稿の権限（instagram_business_content_publish）が付いていない可能性があります。トークンを作り直すときに投稿の権限を許可してください。';
   }
-  return { host: host, userId: userId, username: username, warning: warning };
+  return { host: host, userId: userId, username: username, warning: warning, expiresAt: tokenExpiresAt_(ctx) };
+}
+
+/** トークンの期限（ミリ秒）。期限なしは 0、分からなければ null */
+function tokenExpiresAt_(ctx) {
+  if (ctx.host !== FACEBOOK_HOST) return null;
+  try {
+    const info = igRequest_(ctx, 'GET', 'debug_token', { input_token: ctx.token });
+    const d = info && info.data;
+    if (!d || d.is_valid === false || typeof d.expires_at !== 'number') return null;
+    return d.expires_at === 0 ? 0 : d.expires_at * 1000;
+  } catch (e) {
+    return null;
+  }
 }
 
 function igCreateContainer_(ctx, params) {
@@ -1189,6 +1271,10 @@ function setSettingLink_(ss, label, url, text) {
 }
 
 function updateTokenExpiryDisplay_(ss, props) {
+  if (props.getProperty(PROP.TOKEN_EXPIRES_AT) === NEVER_EXPIRES) {
+    setSetting_(ss, SETTING.TOKEN_EXPIRES, '期限なし');
+    return;
+  }
   const expiresAt = Number(props.getProperty(PROP.TOKEN_EXPIRES_AT) || 0);
   if (!expiresAt) return;
   const tz = ss.getSpreadsheetTimeZone() || 'Asia/Tokyo';

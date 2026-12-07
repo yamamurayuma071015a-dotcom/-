@@ -281,6 +281,10 @@ class FakeInstagram {
         finalStatus: 'FINISHED',
         quotaUsage: 0,
         failNextPublish: null,
+        // graph.facebook.com 用: Facebook ページ経由で見つかるか / me で分かるか（統合ログイン）/ debug_token の期限
+        fbPages: true,
+        unifiedMe: false,
+        debugExpiresAt: undefined,
       },
       opts
     );
@@ -331,7 +335,19 @@ class FakeInstagram {
     if (p === 'me' && u.host === 'graph.instagram.com') {
       return this.json(200, { id: '999', user_id: this.userId, username: this.username, account_type: 'BUSINESS' });
     }
+    if (p === 'me' && u.host === 'graph.facebook.com') {
+      if (!this.unifiedMe) return this.err(400, '(#100) Tried accessing nonexisting field (user_id)', 100);
+      return this.json(200, { id: 'sys1', user_id: this.userId, username: this.username });
+    }
+    if (p === 'debug_token' && u.host === 'graph.facebook.com') {
+      if (this.debugExpiresAt === undefined) return this.err(400, 'not allowed', 100);
+      return this.json(200, { data: { is_valid: true, expires_at: this.debugExpiresAt } });
+    }
+    if (p === this.userId && method === 'GET') {
+      return this.json(200, { id: this.userId, username: this.username });
+    }
     if (p === 'me/accounts' && u.host === 'graph.facebook.com') {
+      if (!this.fbPages) return this.json(200, { data: [] });
       return this.json(200, {
         data: [
           { name: 'ページA', id: 'p1' },
